@@ -1,0 +1,504 @@
+{
+	"info": {
+		"_postman_id": "a9e87123-f38b-4b12-9c91-flipplay0001",
+		"name": "FlipPlay REST API - Modul 4 (Laravel 12)",
+		"description": "Koleksi Postman resmi untuk pengujian FlipPlay REST API (Modul 4 Web). Mencakup seluruh skenario CRUD standar Media, filter pencarian judul, serta Custom Actions pengelolaan koleksi media pengguna (relasi belongsToMany) lengkap dengan skenario Berhasil (Happy Path) dan skenario Gagal (Validasi).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://127.0.0.1:8000/api",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Media (Katalog Media)",
+			"item": [
+				{
+					"name": "1.1 Tampilkan Semua Media",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Menampilkan daftar seluruh media yang tersedia di katalog FlipPlay dengan paginasi."
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 Cari Media Berdasarkan Judul (Filter Index)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media?title=Cyberpunk",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							],
+							"query": [
+								{
+									"key": "title",
+									"value": "Cyberpunk"
+								}
+							]
+						},
+						"description": "Mencari media berdasarkan kata kunci judul menggunakan query parameter pada endpoint index."
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 Detail Media beserta Pengguna Kolektor (whenLoaded)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media",
+								"1"
+							]
+						},
+						"description": "Menampilkan detail satu media beserta relasi pengguna yang telah memasukkannya ke dalam koleksi pribadi (eager load users via API Resource)."
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 Tambah Media Baru - Video Streaming (Happy Path)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Solo Leveling: Season 2\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action / Fantasy\",\n    \"release_year\": 2024,\n    \"rating\": 8.9,\n    \"is_available\": true,\n    \"duration_minutes\": 24,\n    \"resolution\": \"1080p Full HD\",\n    \"category\": \"Anime Series\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario Berhasil: Menambahkan media baru bertipe Video Streaming ke sistem."
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 Tambah Media Baru - Digital Reading (Happy Path)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Jujutsu Kaisen\",\n    \"type\": \"Digital Reading\",\n    \"genre\": \"Dark Fantasy / Action\",\n    \"release_year\": 2018,\n    \"rating\": 8.8,\n    \"is_available\": true,\n    \"total_pages\": 105,\n    \"author\": \"Gege Akutami\",\n    \"reading_format\": \"Manga\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario Berhasil: Menambahkan media baru bertipe Digital Reading (Manga) ke sistem."
+					},
+					"response": []
+				},
+				{
+					"name": "1.6 GAGAL: Tambah Media - Judul Kosong (Form Request)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action\",\n    \"release_year\": 2024,\n    \"rating\": 8.0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario Gagal: Menambahkan media tanpa judul. Sistem harus mengembalikan HTTP 422 Unprocessable Entity dengan pesan validasi."
+					},
+					"response": []
+				},
+				{
+					"name": "1.7 GAGAL: Tambah Media - Judul Duplikat (Form Request)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Attack on Titan: The Final Chapters\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action / Dark Fantasy\",\n    \"release_year\": 2023,\n    \"rating\": 9.1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario Gagal: Menambahkan media dengan judul yang sudah ada di database. Sistem mengembalikan HTTP 422."
+					},
+					"response": []
+				},
+				{
+					"name": "1.8 Perbarui Data Media (Update)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rating\": 9.3,\n    \"genre\": \"Action / Psychological / Dark Fantasy\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media",
+								"1"
+							]
+						},
+						"description": "Memperbarui data media berdasarkan ID menggunakan PUT/PATCH."
+					},
+					"response": []
+				},
+				{
+					"name": "1.9 Hapus Media dari Katalog (Destroy)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media/6",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media",
+								"6"
+							]
+						},
+						"description": "Menghapus media dari katalog sistem FlipPlay."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Users & Koleksi Media (Custom Actions)",
+			"item": [
+				{
+					"name": "2.1 Tampilkan Semua Pengguna",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users"
+							]
+						},
+						"description": "Menampilkan daftar seluruh member FlipPlay beserta jumlah koleksi media yang disimpan."
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 Detail Pengguna beserta Koleksinya",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"1"
+							]
+						},
+						"description": "Menampilkan detail satu pengguna beserta relasi media_collection (whenLoaded)."
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 Tambah Pengguna Baru",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Dimas Bagus\",\n    \"email\": \"dimas@flipplay.test\",\n    \"membership_tier\": \"VIP Member\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/users",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users"
+							]
+						},
+						"description": "Mendaftarkan user baru ke platform FlipPlay."
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 CUSTOM ACTION: Lihat Koleksi Media Pengguna",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/1/collection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"collection"
+							]
+						},
+						"description": "Custom Action: Menampilkan daftar seluruh media yang ada di koleksi pribadi user (User ID 1)."
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 CUSTOM ACTION: Tambah Media ke Koleksi (Happy Path)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"media_id\": 3,\n    \"status\": \"Watching\",\n    \"notes\": \"Menonton Suzume di waktu luang\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/users/1/collection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"collection"
+							]
+						},
+						"description": "Custom Action Berhasil: Menambahkan media baru (ID 3) ke koleksi pengguna (ID 1)."
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GAGAL: Tambah Media Sama Dua Kali ke Koleksi (Duplikat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"media_id\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/users/1/collection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"collection"
+							]
+						},
+						"description": "Skenario Gagal: Menambahkan media yang sudah ada di koleksi pengguna. Sistem mengembalikan status HTTP 422 dengan pesan 'Media sudah ada di dalam koleksi pengguna ini.'"
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 CUSTOM ACTION: Hapus Media dari Koleksi (Happy Path)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/1/collection/2",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"collection",
+								"2"
+							]
+						},
+						"description": "Custom Action Berhasil: Menghapus media ID 2 dari koleksi pengguna ID 1."
+					},
+					"response": []
+				},
+				{
+					"name": "2.8 GAGAL: Hapus Media yang Tidak Ada di Koleksi",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/3/collection/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"3",
+								"collection",
+								"1"
+							]
+						},
+						"description": "Skenario Gagal: Menghapus media yang tidak tersimpan di koleksi pengguna. Sistem mengembalikan HTTP 404 Not Found."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
