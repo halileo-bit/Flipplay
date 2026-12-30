@@ -10,18 +10,8 @@ class Media extends Model
 {
     use HasFactory;
 
-    /**
-     * Nama tabel di database
-     *
-     * @var string
-     */
     protected $table = 'media';
 
-    /**
-     * Atribut yang dapat diisi secara massal
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'title',
         'type',
@@ -35,13 +25,9 @@ class Media extends Model
         'total_pages',
         'author',
         'reading_format',
+        'thumbnail_path',
     ];
 
-    /**
-     * Type casting atribut
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -53,9 +39,15 @@ class Media extends Model
         ];
     }
 
-    /**
-     * Relasi many-to-many ke entitas User (Pengguna yang menyimpan media ini di koleksinya)
-     */
+    public function getThumbnailUrlAttribute(): ?string
+    {
+        if (! $this->thumbnail_path) {
+            return null;
+        }
+
+        return url('storage/' . ltrim($this->thumbnail_path, '/'));
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'media_user')

@@ -8,35 +8,44 @@ use App\Models\User;
 
 class FlipPlaySeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     * Mengisi database dengan katalog media dan data pengguna sesuai studi kasus FlipPlay Modul 3.
-     */
     public function run(): void
     {
-        // 1. Seed Pengguna (Users)
-        $user1 = User::create([
+        $creator = new User([
+            'name' => 'Creator Studio',
+            'email' => 'creator@flipplay.test',
+            'membership_tier' => 'Creator',
+            'password' => 'password123',
+        ]);
+        $creator->role = 'creator';
+        $creator->save();
+
+        $user1 = new User([
             'name' => 'Fikri Maulana',
             'email' => 'fikri@flipplay.test',
             'membership_tier' => 'VIP Member',
-            'password' => bcrypt('password123'),
+            'password' => 'password123',
         ]);
+        $user1->role = 'user';
+        $user1->save();
 
-        $user2 = User::create([
+        $user2 = new User([
             'name' => 'Alya Putri',
             'email' => 'alya@flipplay.test',
             'membership_tier' => 'Premium Member',
-            'password' => bcrypt('password123'),
+            'password' => 'password123',
         ]);
+        $user2->role = 'user';
+        $user2->save();
 
-        $user3 = User::create([
+        $user3 = new User([
             'name' => 'Rizky Pratama',
             'email' => 'rizky@flipplay.test',
             'membership_tier' => 'Free Member',
-            'password' => bcrypt('password123'),
+            'password' => 'password123',
         ]);
+        $user3->role = 'user';
+        $user3->save();
 
-        // 2. Seed Media (Video Streaming)
         $mediaVideo1 = Media::create([
             'title' => 'Attack on Titan: The Final Chapters',
             'type' => 'Video Streaming',
@@ -73,7 +82,6 @@ class FlipPlaySeeder extends Seeder
             'category' => 'Anime Movie',
         ]);
 
-        // 3. Seed Media (Digital Reading)
         $mediaReading1 = Media::create([
             'title' => 'Chainsaw Man',
             'type' => 'Digital Reading',
@@ -110,15 +118,12 @@ class FlipPlaySeeder extends Seeder
             'reading_format' => 'Manga',
         ]);
 
-        // 4. Seed Relasi Koleksi Many-to-Many (media_user)
-        // Fikri Maulana menyimpan 3 media ke koleksi
         $user1->media()->attach([
             $mediaVideo1->id => ['status' => 'Watching', 'notes' => 'Anime favorit tahun ini'],
             $mediaVideo2->id => ['status' => 'Completed', 'notes' => 'Soundtrack keren'],
             $mediaReading1->id => ['status' => 'Reading', 'notes' => 'Sedang membaca chapter terbaru'],
         ]);
 
-        // Alya Putri menyimpan 2 media ke koleksi
         $user2->media()->attach([
             $mediaVideo3->id => ['status' => 'Saved', 'notes' => 'Rencana ditonton akhir pekan'],
             $mediaReading2->id => ['status' => 'Reading', 'notes' => 'Cerita sangat santai dan mendalam'],

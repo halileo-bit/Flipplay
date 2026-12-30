@@ -1,159 +1,162 @@
-# 🎬 FlipPlay REST API - Demo Modul 4 (Laravel 12)
+# 🎬 FlipPlay — REST API (Laravel 12) & Frontend Integration
 
-Repositori ini adalah implementasi backend **FlipPlay REST API** yang dibangun menggunakan **Laravel 12**, melanjutkan arsitektur Object-Oriented Programming (OOP) dari Modul 3. Pada modul ini, entitas FlipPlay dihubungkan ke basis data relasional melalui **Eloquent ORM**, menyediakan antarmuka API lengkap dengan migrasi, validasi (Form Request), API Resource, dan aksi kustom relasi antartabel.
-
----
-
-## 📌 Pemenuhan Seluruh Ketentuan Demo
-
-| No | Ketentuan Demo | Penerapan dalam Proyek | Status |
-| :---: | :--- | :--- | :---: |
-| 1 | **Repositori GitHub & Proyek Laravel** | Proyek diinisialisasi menggunakan **Laravel 12** dengan struktur Git branch `main`. | ✅ Terpenuhi |
-| 2 | **Minimal Dua Entitas Relasi Eloquent** | Entitas `Media` dan `User` (Pengguna) dihubungkan dengan relasi Many-to-Many (`belongsToMany`) melalui pivot table `media_user` untuk merepresentasikan koleksi media milik pengguna. | ✅ Terpenuhi |
-| 3 | **Migration dengan Struktur Benar** | Disediakan migrasi `users`, `media`, dan pivot table `media_user` dengan foreign key, cascade on delete, serta unique constraint `['user_id', 'media_id']` untuk mencegah duplikasi. | ✅ Terpenuhi |
-| 4 | **Controller CRUD Standar Media** | `MediaController` menerapkan 5 method CRUD standar: `index()`, `show()`, `store()`, `update()`, dan `destroy()`. | ✅ Terpenuhi |
-| 5 | **Form Request Validation** | Menerapkan `StoreMediaRequest`, `UpdateMediaRequest`, dan `AddMediaToCollectionRequest` dengan validasi ketat (judul wajib diisi, unik tidak boleh duplikat, rentang rating, dsb.). | ✅ Terpenuhi |
-| 6 | **API Resource JSON Konsisten** | Menerapkan `MediaResource` dan `UserResource` yang menggunakan method `whenLoaded()` untuk memuat data relasi secara selektif dan rapi. | ✅ Terpenuhi |
-| 7 | **Seluruh Endpoint di routes/api.php** | Didaftarkan di `routes/api.php` dan terverifikasi 100% pada `php artisan route:list`. | ✅ Terpenuhi |
-| 8 | **Minimal Satu Custom Action Relasi** | Menyediakan aksi kustom di `UserController`: menambahkan media ke koleksi (`addToCollection`), melihat koleksi (`collection`), dan menghapus media dari koleksi (`removeFromCollection`). | ✅ Terpenuhi |
-| 9 | **Pengujian Lengkap (Happy Path & Skenario Gagal)** | Diuji melalui **Automated Feature Tests (13 skenario, 102 assertions)** serta disediakan file **Postman Collection JSON** siap pakai. | ✅ Terpenuhi |
+Proyek **FlipPlay** adalah aplikasi web full-stack manajemen katalog hiburan (*Video Streaming* & *Digital Reading*) yang terdiri dari **Backend REST API (Laravel 12 + JWT + RBAC + File Upload + CORS)** dan **Frontend SPA (Vite + Modular JavaScript)**.
 
 ---
 
-## 🏗️ Struktur Basis Data & Relasi Eloquent
+## 📁 Struktur Proyek
 
 ```text
-+-------------------+             +-----------------------+             +--------------------+
-|       users       |             |      media_user       |             |       media        |
-+-------------------+             +-----------------------+             +--------------------+
-| id (PK)           |<----------->| user_id (FK)          |<----------->| id (PK)            |
-| name              |  1       N  | media_id (FK)         |  N       1  | title (UNIQUE)     |
-| email (UNIQUE)    |             | status                |             | type               |
-| membership_tier   |             | notes                 |             | genre              |
-| password          |             | created_at            |             | release_year       |
-| created_at        |             +-----------------------+             | rating             |
-+-------------------+             UNIQUE(user_id, media_id)             | is_available       |
-                                                                        | duration_minutes   |
-                                                                        | resolution         |
-                                                                        | category           |
-                                                                        | total_pages        |
-                                                                        | author             |
-                                                                        | reading_format     |
-                                                                        | created_at         |
-                                                                        +--------------------+
+Flipplay/
+├── app/                                   # Controller, Model Eloquent, Form Request, Resource, Middleware
+├── config/
+│   ├── auth.php                           # Konfigurasi guard JWT ('api')
+│   ├── cors.php                           # Konfigurasi CORS untuk akses cross-origin frontend
+│   └── jwt.php                            # Konfigurasi JWT Auth
+├── database/
+│   ├── migrations/                        # Tabel users, media, media_user, role, thumbnail_path
+│   └── seeders/FlipPlaySeeder.php         # Seeder akun demo (creator & user) serta katalog awal
+├── routes/api.php                         # Definisi seluruh endpoint REST API
+├── frontend/                              # Aplikasi Frontend SPA (Vite + Vanilla ES Modules)
+│   ├── .env.example                       # Contoh konfigurasi VITE_API_BASE_URL
+│   ├── index.html                         # Entry HTML semantik & modal dialog native
+│   ├── package.json                       # Script dev/build Vite
+│   └── src/                               # Config, auth, api wrapper, router, navbar, pages
+├── .env.example                           # Contoh konfigurasi environment backend Laravel
+├── FlipPlay_API.postman_collection.json   # Koleksi Postman untuk pengujian endpoint API
+└── README.md                              # Dokumentasi proyek
 ```
-
-### Relasi Model:
-- **`App\Models\User`**:
-  ```php
-  public function media(): BelongsToMany
-  {
-      return $this->belongsToMany(Media::class, 'media_user')
-          ->withPivot('status', 'notes')
-          ->withTimestamps();
-  }
-  ```
-- **`App\Models\Media`**:
-  ```php
-  public function users(): BelongsToMany
-  {
-      return $this->belongsToMany(User::class, 'media_user')
-          ->withPivot('status', 'notes')
-          ->withTimestamps();
-  }
-  ```
 
 ---
 
-## 📡 Daftar Endpoint API
+## 🔐 Akun Demo (`user` dan `creator`)
+
+Database seeder menyediakan akun demo berikut (password untuk semua akun: **`password123`**):
+
+| Nama | Email | Password | Role | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Creator Studio** | `creator@flipplay.test` | `password123` | `creator` | Memiliki akses penuh ke halaman **Creator Studio** (CRUD & upload cover) serta Koleksi Saya. |
+| **Fikri Maulana** | `fikri@flipplay.test` | `password123` | `user` | Pengguna biasa; dapat menjelajahi katalog dan mengelola koleksi pribadi (tidak dapat mengakses Creator Studio). |
+| **Alya Putri** | `alya@flipplay.test` | `password123` | `user` | Pengguna biasa dengan koleksi media awal. |
+| **Rizky Pratama** | `rizky@flipplay.test` | `password123` | `user` | Pengguna biasa tanpa koleksi awal. |
+
+---
+
+## 🚀 Cara Menjalankan Proyek
+
+### 1. Menjalankan Backend (Laravel 12)
+
+Pastikan PHP 8.2+, Composer, dan MySQL (misalnya melalui XAMPP) sudah aktif.
+
+1. Masuk ke folder root proyek:
+   ```bash
+   cd Flipplay
+   ```
+2. Install dependensi PHP (jika belum):
+   ```bash
+   composer install
+   ```
+3. Salin `.env.example` menjadi `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+   Sesuaikan koneksi MySQL pada `.env` (default: database `flipplay`, user `root`, password kosong). Pastikan database `flipplay` sudah dibuat di MySQL.
+4. Generate application key dan JWT secret (jika masih kosong di `.env`):
+   ```bash
+   php artisan key:generate
+   php artisan jwt:secret
+   ```
+5. Jalankan migrasi dan seeder database:
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+6. Buat symbolic link storage agar file thumbnail yang diunggah dapat diakses melalui URL publik:
+   ```bash
+   php artisan storage:link
+   ```
+7. Jalankan server backend Laravel:
+   ```bash
+   php artisan serve
+   ```
+   Backend aktif di: **`http://127.0.0.1:8000`** (API base URL: `http://127.0.0.1:8000/api`).
+
+---
+
+### 2. Menjalankan Frontend (Vite SPA)
+
+Pastikan Node.js dan npm sudah terpasang.
+
+1. Buka terminal baru dan masuk ke folder `frontend`:
+   ```bash
+   cd Flipplay/frontend
+   ```
+2. Install dependensi frontend:
+   ```bash
+   npm install
+   ```
+3. Salin `frontend/.env.example` menjadi `frontend/.env`:
+   ```bash
+   cp .env.example .env
+   ```
+   Isi default `frontend/.env`:
+   ```env
+   VITE_API_BASE_URL=http://127.0.0.1:8000/api
+   ```
+4. Jalankan server pengembangan Vite:
+   ```bash
+   npm run dev
+   ```
+   Frontend aktif di: **`http://localhost:5173`** (atau alamat port Vite yang tampil di terminal).
+
+---
+
+## 📡 Dokumentasi Endpoint API
 
 Base URL lokal: `http://127.0.0.1:8000/api`
 
-### 1. Entitas Media (Katalog Media)
-| Method | Endpoint | Deskripsi | Skenario Uji |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/media` | Menampilkan seluruh media (paginasi) | Happy Path |
-| `GET` | `/media?title=Cyberpunk` | Mencari media berdasarkan judul (filter index) | Happy Path |
-| `GET` | `/media/{id}` | Menampilkan detail media beserta user yang mengoleksi | Happy Path (`whenLoaded`) |
-| `POST` | `/media` | Menambahkan media baru | Happy Path (`201 Created`) |
-| `POST` | `/media` (title kosong) | Validasi judul wajib diisi | Skenario Gagal (`422 Unprocessable`) |
-| `POST` | `/media` (title duplikat) | Validasi judul tidak boleh duplikat | Skenario Gagal (`422 Unprocessable`) |
-| `PUT` | `/media/{id}` | Memperbarui data media | Happy Path (`200 OK`) |
-| `DELETE`| `/media/{id}` | Menghapus media dari katalog | Happy Path (`200 OK`) |
-
-### 2. Entitas User & Koleksi Media (Custom Action Relasi)
-| Method | Endpoint | Deskripsi | Skenario Uji |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/users` | Menampilkan seluruh member FlipPlay | Happy Path |
-| `GET` | `/users/{id}` | Menampilkan detail member dan koleksi medianya | Happy Path (`whenLoaded`) |
-| `POST` | `/users` | Menambahkan member baru | Happy Path (`201 Created`) |
-| `GET` | `/users/{id}/collection` | **Custom Action**: Menampilkan koleksi media milik user | Happy Path (`200 OK`) |
-| `POST` | `/users/{id}/collection` | **Custom Action**: Menambahkan media ke koleksi pribadi | Happy Path (`201 Created`) |
-| `POST` | `/users/{id}/collection` | Validasi: Mencegah penambahan media yang sama 2x | Skenario Gagal (`422 / 400`) |
-| `DELETE`| `/users/{id}/collection/{mediaId}` | **Custom Action**: Menghapus media dari koleksi user | Happy Path (`200 OK`) |
-| `DELETE`| `/users/{id}/collection/{mediaId}` | Menghapus media yang tidak ada di koleksi user | Skenario Gagal (`404 Not Found`) |
-
----
-
-## 🚀 Panduan Menjalankan Proyek
-
-### 1. Clone & Setup Dependensi
-```bash
-composer install
-```
-
-### 2. Setup Environment & Generate Key
-Salin `.env.example` jika belum ada `.env`:
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-### 3. Migrasi & Seeder Basis Data
-Jalankan migrasi dan seeder untuk memuat data awal FlipPlay (Anime, Manga, dan Member):
-```bash
-php artisan migrate:fresh --seed
-```
-
-### 4. Menjalankan Server Lokal
-```bash
-php artisan serve
-```
-Server akan aktif di: `http://127.0.0.1:8000`
+| Method | Endpoint | Auth | Role | Deskripsi |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Tidak | Semua | Registrasi akun baru (otomatis mendapat role `user`). |
+| `POST` | `/api/auth/login` | Tidak | Semua | Autentikasi email & password, mengembalikan token JWT, `expires_in`, dan data user beserta `role`. |
+| `GET` | `/api/auth/me` | Bearer JWT | `user`, `creator` | Mengambil profil pengguna yang sedang login dari token JWT. |
+| `POST` | `/api/auth/logout` | Bearer JWT | `user`, `creator` | Keluar dari sesi dan mem-blacklist token JWT aktif. |
+| `GET` | `/api/media` | Tidak | Semua | Menampilkan daftar katalog media FlipPlay (mendukung filter `?title=`, `?search=`, `?type=`, `?genre=`, `?is_available=`). |
+| `GET` | `/api/media/{media}` | Tidak | Semua | Menampilkan detail satu media beserta daftar pengguna yang menyimpannya (`whenLoaded`). |
+| `GET` | `/api/users` | Bearer JWT | `user`, `creator` | Menampilkan daftar pengguna beserta jumlah koleksi masing-masing. |
+| `GET` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Menampilkan detail profil pengguna beserta koleksi medianya. |
+| `PUT/PATCH` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Memperbarui data profil pengguna. |
+| `GET` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menampilkan koleksi media pribadi milik pengguna tertentu. |
+| `POST` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menambahkan media ke koleksi pribadi pengguna (menolak duplikat dengan HTTP `422`). |
+| `DELETE` | `/api/users/{user}/collection/{media}` | Bearer JWT | `user`, `creator` | Menghapus media dari koleksi pengguna (HTTP `404` jika media tidak ada di koleksi). |
+| `GET` | `/api/creator/media` | Bearer JWT | `creator` | Menampilkan daftar media di halaman Creator Studio. |
+| `POST` | `/api/creator/media` | Bearer JWT | `creator` | Menambahkan media baru ke katalog (mendukung `FormData` dan upload file `thumbnail`). |
+| `GET` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menampilkan detail media di Creator Studio. |
+| `PUT/PATCH` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Memperbarui data media di Creator Studio. |
+| `DELETE` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menghapus media beserta file thumbnail-nya dari disk `public`. |
+| `POST` | `/api/creator/media/{media}/thumbnail` | Bearer JWT | `creator` | Mengunggah atau mengganti file cover/thumbnail media (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB) menggunakan `FormData`. |
+| `POST` | `/api/media` | Bearer JWT | `creator` | Menambahkan media baru (dibatasi khusus `creator`). |
+| `PUT/PATCH` | `/api/media/{media}` | Bearer JWT | `creator` | Memperbarui media (dibatasi khusus `creator`). |
+| `DELETE` | `/api/media/{media}` | Bearer JWT | `creator` | Menghapus media (dibatasi khusus `creator`). |
+| `POST` | `/api/users` | Bearer JWT | `creator` | Membuat user baru oleh `creator`. |
+| `DELETE` | `/api/users/{user}` | Bearer JWT | `creator` | Menghapus akun user oleh `creator`. |
 
 ---
 
-## 🧪 Panduan Pengujian
+## 🧪 Pengujian
 
-### A. Pengujian Otomatis (PHPUnit / Feature Test)
-Jalankan test suite bawaan proyek:
+### 1. Pengujian Backend Otomatis (PHPUnit)
 ```bash
-php artisan test --filter=FlipPlayApiTest
+php artisan test
 ```
-Semua 13 skenario pengujian (termasuk validasi form request, skenario gagal duplikat, dan custom actions) akan dieksekusi dengan hasil `PASS` (102 assertions).
 
-### B. Pengujian Menggunakan Postman
+### 2. Pengujian API via Postman
 1. Buka aplikasi **Postman**.
-2. Klik tombol **Import**.
-3. Pilih berkas [`FlipPlay_API.postman_collection.json`](file:///c:/modul4web/tugas/FlipPlay_API.postman_collection.json) yang ada di root repositori ini.
-4. Seluruh folder request sudah tersusun rapi:
-   - `1. Media (Katalog Media)`
-   - `2. Users & Koleksi Media (Custom Actions)`
-5. Jalankan satu per satu atau jalankan sekaligus menggunakan fitur **Run collection**.
+2. Klik **Import** dan pilih file [`FlipPlay_API.postman_collection.json`](FlipPlay_API.postman_collection.json).
+3. Variabel `{{baseUrl}}` default mengarah ke `http://127.0.0.1:8000/api`.
+4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, dan Creator Studio.
 
----
-
-## 📦 Push ke Repositori GitHub
-
-Untuk menghubungkan ke repositori GitHub pribadi Anda:
+### 3. Build Frontend Production Check
 ```bash
-# 1. Tambahkan remote repository github Anda
-git remote add origin https://github.com/USERNAME_ANDA/NAMA_REPOSITORI.git
-
-# 2. Stage dan Commit seluruh berkas
-git add .
-git commit -m "feat: complete FlipPlay REST API Modul 4 with Laravel 12"
-
-# 3. Push ke branch main
-git push -u origin main
+cd frontend
+npm run build
 ```

@@ -1,8 +1,8 @@
 {
 	"info": {
-		"_postman_id": "a9e87123-f38b-4b12-9c91-flipplay0001",
-		"name": "FlipPlay REST API - Modul 4 (Laravel 12)",
-		"description": "Koleksi Postman resmi untuk pengujian FlipPlay REST API (Modul 4 Web). Mencakup seluruh skenario CRUD standar Media, filter pencarian judul, serta Custom Actions pengelolaan koleksi media pengguna (relasi belongsToMany) lengkap dengan skenario Berhasil (Happy Path) dan skenario Gagal (Validasi).",
+		"_postman_id": "a9e87123-f38b-4b12-9c91-flipplay0005",
+		"name": "FlipPlay REST API - Demo Modul 5 (JWT, RBAC, Creator Studio & File Upload)",
+		"description": "Koleksi Postman lengkap untuk pengujian FlipPlay REST API (Modul 4 + Modul 5): Autentikasi JWT (register, login, me, logout), Proteksi Route (public vs protected), RBAC (user vs creator), Creator Studio CRUD, Upload File Thumbnail ke disk public, beserta skenario berhasil dan gagal.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -10,14 +10,334 @@
 			"key": "baseUrl",
 			"value": "http://127.0.0.1:8000/api",
 			"type": "string"
+		},
+		{
+			"key": "userToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "creatorToken",
+			"value": "",
+			"type": "string"
 		}
 	],
 	"item": [
 		{
-			"name": "1. Media (Katalog Media)",
+			"name": "1. Autentikasi JWT",
 			"item": [
 				{
-					"name": "1.1 Tampilkan Semua Media",
+					"name": "1.1 Register User Baru (Default role: user)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Dimas Bagus\",\n    \"email\": \"dimas@flipplay.test\",\n    \"password\": \"password123\",\n    \"membership_tier\": \"VIP Member\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 Register Coba Kirim Role Creator (Tetap Jadi user)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Coba Creator\",\n    \"email\": \"cobacreat@flipplay.test\",\n    \"password\": \"password123\",\n    \"role\": \"creator\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 Login Role User (fikri@flipplay.test)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    pm.collectionVariables.set(\"userToken\", json.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"fikri@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 Login Role Creator (creator@flipplay.test)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    pm.collectionVariables.set(\"creatorToken\", json.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"creator@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 GAGAL: Login Password Salah (401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"fikri@flipplay.test\",\n    \"password\": \"salahpassword\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.6 Me - Profil Pengguna Login",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.7 GAGAL: Akses /auth/me Tanpa Token (401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.8 Logout User (Blacklist Token)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.9 GAGAL: Pakai Token Setelah Logout (401)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Public Catalog Media (Tanpa Token)",
+			"item": [
+				{
+					"name": "2.1 Tampilkan Semua Media",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -34,13 +354,12 @@
 							"path": [
 								"media"
 							]
-						},
-						"description": "Menampilkan daftar seluruh media yang tersedia di katalog FlipPlay dengan paginasi."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.2 Cari Media Berdasarkan Judul (Filter Index)",
+					"name": "2.2 Cari Media Berdasarkan Judul",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -63,13 +382,12 @@
 									"value": "Cyberpunk"
 								}
 							]
-						},
-						"description": "Mencari media berdasarkan kata kunci judul menggunakan query parameter pada endpoint index."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.3 Detail Media beserta Pengguna Kolektor (whenLoaded)",
+					"name": "2.3 Detail Media",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -87,198 +405,17 @@
 								"media",
 								"1"
 							]
-						},
-						"description": "Menampilkan detail satu media beserta relasi pengguna yang telah memasukkannya ke dalam koleksi pribadi (eager load users via API Resource)."
-					},
-					"response": []
-				},
-				{
-					"name": "1.4 Tambah Media Baru - Video Streaming (Happy Path)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Solo Leveling: Season 2\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action / Fantasy\",\n    \"release_year\": 2024,\n    \"rating\": 8.9,\n    \"is_available\": true,\n    \"duration_minutes\": 24,\n    \"resolution\": \"1080p Full HD\",\n    \"category\": \"Anime Series\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario Berhasil: Menambahkan media baru bertipe Video Streaming ke sistem."
-					},
-					"response": []
-				},
-				{
-					"name": "1.5 Tambah Media Baru - Digital Reading (Happy Path)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Jujutsu Kaisen\",\n    \"type\": \"Digital Reading\",\n    \"genre\": \"Dark Fantasy / Action\",\n    \"release_year\": 2018,\n    \"rating\": 8.8,\n    \"is_available\": true,\n    \"total_pages\": 105,\n    \"author\": \"Gege Akutami\",\n    \"reading_format\": \"Manga\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario Berhasil: Menambahkan media baru bertipe Digital Reading (Manga) ke sistem."
-					},
-					"response": []
-				},
-				{
-					"name": "1.6 GAGAL: Tambah Media - Judul Kosong (Form Request)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action\",\n    \"release_year\": 2024,\n    \"rating\": 8.0\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario Gagal: Menambahkan media tanpa judul. Sistem harus mengembalikan HTTP 422 Unprocessable Entity dengan pesan validasi."
-					},
-					"response": []
-				},
-				{
-					"name": "1.7 GAGAL: Tambah Media - Judul Duplikat (Form Request)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Attack on Titan: The Final Chapters\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action / Dark Fantasy\",\n    \"release_year\": 2023,\n    \"rating\": 9.1\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario Gagal: Menambahkan media dengan judul yang sudah ada di database. Sistem mengembalikan HTTP 422."
-					},
-					"response": []
-				},
-				{
-					"name": "1.8 Perbarui Data Media (Update)",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"rating\": 9.3,\n    \"genre\": \"Action / Psychological / Dark Fantasy\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media/1",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media",
-								"1"
-							]
-						},
-						"description": "Memperbarui data media berdasarkan ID menggunakan PUT/PATCH."
-					},
-					"response": []
-				},
-				{
-					"name": "1.9 Hapus Media dari Katalog (Destroy)",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/media/6",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"media",
-								"6"
-							]
-						},
-						"description": "Menghapus media dari katalog sistem FlipPlay."
+						}
 					},
 					"response": []
 				}
 			]
 		},
 		{
-			"name": "2. Users & Koleksi Media (Custom Actions)",
+			"name": "3. Users & Koleksi Media (Protected auth:api)",
 			"item": [
 				{
-					"name": "2.1 Tampilkan Semua Pengguna",
+					"name": "3.1 GAGAL: Akses Users Tanpa Token (401)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -295,14 +432,23 @@
 							"path": [
 								"users"
 							]
-						},
-						"description": "Menampilkan daftar seluruh member FlipPlay beserta jumlah koleksi media yang disimpan."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.2 Detail Pengguna beserta Koleksinya",
+					"name": "3.2 Tampilkan Semua Pengguna",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "GET",
 						"header": [
 							{
@@ -310,38 +456,6 @@
 								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{baseUrl}}/users/1",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"users",
-								"1"
-							]
-						},
-						"description": "Menampilkan detail satu pengguna beserta relasi media_collection (whenLoaded)."
-					},
-					"response": []
-				},
-				{
-					"name": "2.3 Tambah Pengguna Baru",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"name\": \"Dimas Bagus\",\n    \"email\": \"dimas@flipplay.test\",\n    \"membership_tier\": \"VIP Member\"\n}"
-						},
 						"url": {
 							"raw": "{{baseUrl}}/users",
 							"host": [
@@ -350,14 +464,23 @@
 							"path": [
 								"users"
 							]
-						},
-						"description": "Mendaftarkan user baru ke platform FlipPlay."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.4 CUSTOM ACTION: Lihat Koleksi Media Pengguna",
+					"name": "3.3 Detail Pengguna & Koleksinya",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "GET",
 						"header": [
 							{
@@ -366,23 +489,65 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/2",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"users",
-								"1",
+								"2"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 Lihat Koleksi Media Pengguna",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/2/collection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"2",
 								"collection"
 							]
-						},
-						"description": "Custom Action: Menampilkan daftar seluruh media yang ada di koleksi pribadi user (User ID 1)."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.5 CUSTOM ACTION: Tambah Media ke Koleksi (Happy Path)",
+					"name": "3.5 Tambah Media ke Koleksi (Happy Path)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "POST",
 						"header": [
 							{
@@ -399,23 +564,32 @@
 							"raw": "{\n    \"media_id\": 3,\n    \"status\": \"Watching\",\n    \"notes\": \"Menonton Suzume di waktu luang\"\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/2/collection",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"users",
-								"1",
+								"2",
 								"collection"
 							]
-						},
-						"description": "Custom Action Berhasil: Menambahkan media baru (ID 3) ke koleksi pengguna (ID 1)."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.6 GAGAL: Tambah Media Sama Dua Kali ke Koleksi (Duplikat)",
+					"name": "3.6 GAGAL: Tambah Media Duplikat ke Koleksi (422)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "POST",
 						"header": [
 							{
@@ -432,23 +606,32 @@
 							"raw": "{\n    \"media_id\": 1\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/2/collection",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"users",
-								"1",
+								"2",
 								"collection"
 							]
-						},
-						"description": "Skenario Gagal: Menambahkan media yang sudah ada di koleksi pengguna. Sistem mengembalikan status HTTP 422 dengan pesan 'Media sudah ada di dalam koleksi pengguna ini.'"
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.7 CUSTOM ACTION: Hapus Media dari Koleksi (Happy Path)",
+					"name": "3.7 Hapus Media dari Koleksi (Happy Path)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{
@@ -457,24 +640,33 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection/2",
+							"raw": "{{baseUrl}}/users/2/collection/2",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"users",
-								"1",
+								"2",
 								"collection",
 								"2"
 							]
-						},
-						"description": "Custom Action Berhasil: Menghapus media ID 2 dari koleksi pengguna ID 1."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.8 GAGAL: Hapus Media yang Tidak Ada di Koleksi",
+					"name": "3.8 GAGAL: Hapus Media Tidak Ada di Koleksi (404)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{
@@ -483,18 +675,475 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/3/collection/1",
+							"raw": "{{baseUrl}}/users/4/collection/1",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"users",
-								"3",
+								"4",
 								"collection",
 								"1"
 							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. Creator Studio & File Upload (Hanya role:creator)",
+			"item": [
+				{
+					"name": "4.1 GAGAL: Akses Creator Studio Tanpa Token (401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 GAGAL: Role User Akses Creator Studio (403)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
 						},
-						"description": "Skenario Gagal: Menghapus media yang tidak tersimpan di koleksi pengguna. Sistem mengembalikan HTTP 404 Not Found."
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 GAGAL: Role User Tambah Media (403)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Solo Leveling\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action\",\n    \"release_year\": 2024,\n    \"rating\": 8.9\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 Creator: List Media di Creator Studio",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.5 Creator: Tambah Media Baru (form-data + opsional thumbnail)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "Solo Leveling: Season 2",
+									"type": "text"
+								},
+								{
+									"key": "type",
+									"value": "Video Streaming",
+									"type": "text"
+								},
+								{
+									"key": "genre",
+									"value": "Action / Fantasy",
+									"type": "text"
+								},
+								{
+									"key": "release_year",
+									"value": "2024",
+									"type": "text"
+								},
+								{
+									"key": "rating",
+									"value": "8.9",
+									"type": "text"
+								},
+								{
+									"key": "is_available",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "duration_minutes",
+									"value": "24",
+									"type": "text"
+								},
+								{
+									"key": "resolution",
+									"value": "1080p Full HD",
+									"type": "text"
+								},
+								{
+									"key": "category",
+									"value": "Anime Series",
+									"type": "text"
+								},
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.6 GAGAL: Creator Tambah Media Judul Kosong (422)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"\",\n    \"type\": \"Video Streaming\",\n    \"genre\": \"Action\",\n    \"release_year\": 2024,\n    \"rating\": 8.0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.7 Creator: Detail Media",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.8 Creator: Perbarui Data Media",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rating\": 9.3,\n    \"genre\": \"Action / Psychological / Dark Fantasy\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.9 Creator: Upload Thumbnail Konten (Happy Path)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/1/thumbnail",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1",
+								"thumbnail"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.10 GAGAL: Upload Thumbnail Kosong / Format Salah (422)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/1/thumbnail",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1",
+								"thumbnail"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.11 Creator: Hapus Media",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/7",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"7"
+							]
+						}
 					},
 					"response": []
 				}

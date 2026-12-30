@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlipPlay — Portal Media &amp; Creator Studio</title>
+</head>
+<body>
+  <div id="status-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <header id="app-header" class="site-header"></header>
+
+  <main id="app-main" class="main-content container"></main>
+
+  <dialog id="media-detail-dialog" aria-labelledby="media-detail-title" closedby="any">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="media-detail-title" class="dialog-title">Detail Media</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Tutup detail">Tutup</button>
+        </form>
+      </div>
+      <div id="media-detail-body" class="dialog-body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="creator-edit-dialog" aria-labelledby="creator-edit-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="creator-edit-title" class="dialog-title">Edit Konten Media</h1>
+        <button type="button" id="creator-edit-close" class="btn btn-ghost btn-sm" aria-label="Tutup modal edit">Tutup</button>
+      </div>
+      <form id="creator-edit-form" class="dialog-body stack" novalidate>
+        <input type="hidden" name="id" id="edit-media-id">
+
+        <div class="field">
+          <label for="edit-title">Judul Media <span aria-hidden="true">*</span></label>
+          <input type="text" id="edit-title" name="title" data-error="edit-title-error" aria-invalid="false" required>
+          <p id="edit-title-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-type">Tipe Media <span aria-hidden="true">*</span></label>
+            <select id="edit-type" name="type" data-error="edit-type-error" aria-invalid="false" required>
+              <option value="Video Streaming">Video Streaming</option>
+              <option value="Digital Reading">Digital Reading</option>
+            </select>
+            <p id="edit-type-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="edit-genre">Genre <span aria-hidden="true">*</span></label>
+            <input type="text" id="edit-genre" name="genre" data-error="edit-genre-error" aria-invalid="false" required>
+            <p id="edit-genre-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-release-year">Tahun Rilis <span aria-hidden="true">*</span></label>
+            <input type="number" id="edit-release-year" name="release_year" min="1900" max="2099" data-error="edit-release-year-error" aria-invalid="false" required>
+            <p id="edit-release-year-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="edit-rating">Rating (0 - 10) <span aria-hidden="true">*</span></label>
+            <input type="number" id="edit-rating" name="rating" step="0.1" min="0" max="10" data-error="edit-rating-error" aria-invalid="false" required>
+            <p id="edit-rating-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field-row" id="edit-video-fields">
+          <div class="field">
+            <label for="edit-duration-minutes">Durasi (Menit)</label>
+            <input type="number" id="edit-duration-minutes" name="duration_minutes" min="1" data-error="edit-duration-minutes-error" aria-invalid="false">
+            <p id="edit-duration-minutes-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="edit-resolution">Resolusi</label>
+            <input type="text" id="edit-resolution" name="resolution" data-error="edit-resolution-error" aria-invalid="false">
+            <p id="edit-resolution-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="edit-category">Kategori</label>
+            <input type="text" id="edit-category" name="category" data-error="edit-category-error" aria-invalid="false">
+            <p id="edit-category-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field-row" id="edit-reading-fields">
+          <div class="field">
+            <label for="edit-total-pages">Jumlah Halaman</label>
+            <input type="number" id="edit-total-pages" name="total_pages" min="1" data-error="edit-total-pages-error" aria-invalid="false">
+            <p id="edit-total-pages-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="edit-author">Penulis</label>
+            <input type="text" id="edit-author" name="author" data-error="edit-author-error" aria-invalid="false">
+            <p id="edit-author-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="edit-reading-format">Format Bacaan</label>
+            <input type="text" id="edit-reading-format" name="reading_format" data-error="edit-reading-format-error" aria-invalid="false">
+            <p id="edit-reading-format-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="checkbox-field">
+          <input type="checkbox" id="edit-is-available" name="is_available" checked>
+          <label for="edit-is-available">Konten tersedia untuk pengguna</label>
+        </div>
+
+        <div class="field">
+          <label for="edit-thumbnail">Ganti Cover / Thumbnail (Opsional, JPG/PNG/WEBP maks 2MB)</label>
+          <input type="file" id="edit-thumbnail" name="thumbnail" accept="image/jpeg,image/png,image/webp" data-error="edit-thumbnail-error" aria-invalid="false">
+          <p id="edit-thumbnail-error" class="field-error" hidden></p>
+        </div>
+
+        <p id="creator-edit-alert" class="alert" hidden></p>
+
+        <div class="dialog-actions">
+          <button type="button" id="creator-edit-cancel" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="creator-edit-submit" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="creator-thumbnail-dialog" aria-labelledby="creator-thumbnail-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="creator-thumbnail-title" class="dialog-title">Unggah Cover / Thumbnail</h1>
+        <button type="button" id="creator-thumbnail-close" class="btn btn-ghost btn-sm" aria-label="Tutup modal upload">Tutup</button>
+      </div>
+      <form id="creator-thumbnail-form" class="dialog-body stack" novalidate>
+        <input type="hidden" name="id" id="thumb-media-id">
+        <p id="thumb-media-name" class="muted-text"></p>
+
+        <div class="field">
+          <label for="thumb-file-input">Pilih File Gambar (JPG, JPEG, PNG, WEBP, maks 2 MB) <span aria-hidden="true">*</span></label>
+          <input type="file" id="thumb-file-input" name="thumbnail" accept="image/jpeg,image/png,image/webp" data-error="thumb-file-error" aria-invalid="false">
+          <p id="thumb-file-error" class="field-error" hidden></p>
+        </div>
+
+        <div id="thumb-preview-box" class="upload-preview-box" hidden>
+          <img id="thumb-preview-img" src="" alt="Preview cover media">
+        </div>
+
+        <p id="creator-thumb-alert" class="alert" hidden></p>
+
+        <div class="dialog-actions">
+          <button type="button" id="creator-thumbnail-cancel" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="creator-thumbnail-submit" class="btn btn-primary">Unggah Cover</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="add-collection-dialog" aria-labelledby="add-collection-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="add-collection-title" class="dialog-title">Simpan ke Koleksi</h1>
+        <button type="button" id="add-collection-close" class="btn btn-ghost btn-sm" aria-label="Tutup modal koleksi">Tutup</button>
+      </div>
+      <form id="add-collection-form" class="dialog-body stack" novalidate>
+        <input type="hidden" id="collection-media-id" name="media_id">
+        <p id="collection-media-name" class="muted-text"></p>
+
+        <div class="field">
+          <label for="collection-status">Status Koleksi</label>
+          <select id="collection-status" name="status" data-error="collection-status-error" aria-invalid="false">
+            <option value="Saved">Saved</option>
+            <option value="Watching">Watching</option>
+            <option value="Reading">Reading</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <p id="collection-status-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="collection-notes">Catatan / Notes (Opsional, maks. 255 karakter)</label>
+          <textarea id="collection-notes" name="notes" rows="3" maxlength="255" placeholder="Contoh: Anime favorit, mulai tonton akhir pekan..." data-error="collection-notes-error" aria-invalid="false"></textarea>
+          <p id="collection-notes-error" class="field-error" hidden></p>
+        </div>
+
+        <p id="add-collection-alert" class="alert" hidden></p>
+
+        <div class="dialog-actions">
+          <button type="button" id="add-collection-cancel" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="add-collection-submit" class="btn btn-primary">Simpan ke Koleksi</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-shell">
+      <div class="dialog-body stack">
+        <h1 id="confirm-title" class="dialog-title">Konfirmasi</h1>
+        <p id="confirm-message" class="muted-text"></p>
+        <form method="dialog" class="dialog-actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Batal</button>
+          <button type="submit" value="confirm" id="confirm-accept-btn" class="btn btn-danger">Ya, Lanjutkan</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

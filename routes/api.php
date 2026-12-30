@@ -1,36 +1,45 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes - FlipPlay Backend REST API (Modul 4)
-|--------------------------------------------------------------------------
-|
-| Seluruh endpoint API untuk ekosistem FlipPlay didaftarkan di sini.
-| Termasuk:
-| 1. CRUD Standar Media (index, show, store, update, destroy)
-| 2. CRUD Standar Pengguna / User
-| 3. Custom Actions Relasi Antartabel (Koleksi Media Pengguna)
-|
-*/
+Route::prefix('auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+});
 
-// --- 1. CRUD Standar Media ---
-Route::apiResource('media', MediaController::class)->parameters([
-    'media' => 'media',
-]);
+Route::apiResource('media', MediaController::class)
+    ->only(['index', 'show'])
+    ->parameters(['media' => 'media']);
 
-// --- 2. CRUD Standar Pengguna (User) ---
-Route::apiResource('users', UserController::class);
+Route::middleware('auth:api')->group(function () {
+    Route::prefix('auth')->group(function () {
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('logout', [AuthController::class, 'logout']);
+    });
 
-// --- 3. Custom Actions Relasi Koleksi Media Milik Pengguna ---
-// Menampilkan koleksi media milik seorang pengguna
-Route::get('users/{user}/collection', [UserController::class, 'collection']);
+    Route::apiResource('users', UserController::class)->only(['index', 'show', 'update']);
+    Route::get('users/{user}/collection', [UserController::class, 'collection']);
+    Route::post('users/{user}/collection', [UserController::class, 'addToCollection']);
+    Route::delete('users/{user}/collection/{media}', [UserController::class, 'removeFromCollection']);
 
-// Menambahkan media ke dalam koleksi pribadi pengguna (dengan validasi anti-duplikasi)
-Route::post('users/{user}/collection', [UserController::class, 'addToCollection']);
+    Route::prefix('creator')
+        ->middleware('role:creator')
+        ->group(function () {
+            Route::apiResource('media', MediaController::class)
+                ->parameters(['media' => 'media'])
+                ->names('creator.media');
 
-// Menghapus media dari koleksi pengguna
-Route::delete('users/{user}/collection/{media}', [UserController::class, 'removeFromCollection']);
+            Route::post('media/{media}/thumbnail', [MediaController::class, 'uploadThumbnail'])
+                ->name('creator.media.thumbnail');
+        });
+
+    Route::middleware('role:creator')->group(function () {
+        Route::apiResource('media', MediaController::class)
+            ->except(['index', 'show'])
+            ->parameters(['media' => 'media']);
+        Route::apiResource('users', UserController::class)->only(['store', 'destroy']);
+    });
+});
