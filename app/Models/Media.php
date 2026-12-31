@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Media extends Model
 {
@@ -54,15 +53,5 @@ class Media extends Model
         return $this->belongsToMany(User::class, 'media_user')
             ->withPivot('status', 'notes')
             ->withTimestamps();
-    }
-
-    public function photos(): HasMany
-    {
-        return $this->hasMany(MediaPhoto::class)->latest('id');
-    }
-
-    public function reviews(): HasMany
-    {
-        return $this->hasMany(MediaReview::class)->latest('id');
     }
 }

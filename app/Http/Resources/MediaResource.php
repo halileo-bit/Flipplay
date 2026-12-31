@@ -43,24 +43,6 @@ class MediaResource extends JsonResource
                 ];
             }),
             'saved_by_users' => UserResource::collection($this->whenLoaded('users')),
-            'photos_count' => $this->whenCounted('photos'),
-            'photos' => MediaPhotoResource::collection($this->whenLoaded('photos')),
-            'reviews_count' => $this->whenCounted('reviews'),
-            'average_review_rating' => $this->when(
-                $this->relationLoaded('reviews') || array_key_exists('reviews_avg_rating', $this->resource->getAttributes()),
-                function () {
-                    if ($this->relationLoaded('reviews')) {
-                        return $this->reviews->count() > 0
-                            ? round((float) $this->reviews->avg('rating'), 1)
-                            : null;
-                    }
-
-                    return $this->reviews_avg_rating !== null
-                        ? round((float) $this->reviews_avg_rating, 1)
-                        : null;
-                }
-            ),
-            'reviews' => MediaReviewResource::collection($this->whenLoaded('reviews')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

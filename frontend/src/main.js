@@ -2,7 +2,7 @@ import './styles/main.css';
 import { setUnauthorizedHandler } from './api.js';
 import { clearAuth } from './auth.js';
 import { initRouter, navigate } from './router.js';
-import { installDialogLightDismissFallback, setFlash } from './ui.js';
+import { setFlash } from './ui.js';
 
 setUnauthorizedHandler(() => {
   document.querySelectorAll('dialog[open]').forEach((dialog) => {
@@ -13,5 +13,4 @@ setUnauthorizedHandler(() => {
   navigate('/login', { replace: true });
 });
 
-installDialogLightDismissFallback();
 initRouter();

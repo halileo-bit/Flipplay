@@ -591,9 +591,7 @@ export function renderCreatorPage(container) {
     state.media.forEach((media) => {
       const row = createEl('article', 'studio-item');
 
-      const thumbWrap = createEl('button', 'studio-item-thumb media-card-trigger');
-      thumbWrap.type = 'button';
-      thumbWrap.setAttribute('aria-label', `Lihat detail dan galeri ${media.title}`);
+      const thumbWrap = createEl('div', 'studio-item-thumb');
       if (media.thumbnail_url) {
         const img = document.createElement('img');
         img.src = media.thumbnail_url;
@@ -603,20 +601,14 @@ export function renderCreatorPage(container) {
       } else {
         thumbWrap.append(createMediaPlaceholder(media));
       }
-      thumbWrap.addEventListener('click', () => openMediaDetailDialog(media.id));
 
       const info = createEl('div', 'studio-item-info');
-      const titleHeading = createEl('h3', 'studio-item-title');
-      const titleBtn = createEl('button', 'media-title-btn', media.title);
-      titleBtn.type = 'button';
-      titleBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
-      titleHeading.append(titleBtn);
-      info.append(titleHeading);
+      info.append(createEl('h3', 'studio-item-title', media.title));
       info.append(
         createEl(
           'p',
           'muted-text small-text',
-          `${media.type} • ${media.genre} • ${media.release_year} • ★ ${Number(media.rating ?? 0).toFixed(1)} • ${media.photos_count ?? 0} foto • ${media.reviews_count ?? 0} ulasan`
+          `${media.type} • ${media.genre} • ${media.release_year} • ★ ${Number(media.rating ?? 0).toFixed(1)}`
         )
       );
 
@@ -632,7 +624,7 @@ export function renderCreatorPage(container) {
 
       const actions = createEl('div', 'studio-item-actions');
 
-      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Galeri & Detail');
+      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail');
       detailBtn.type = 'button';
       detailBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
 
@@ -822,35 +814,6 @@ export function renderCreatorPage(container) {
       setButtonLoading(createSubmitBtn, false, 'Menyimpan & Mengunggah...', 'Tambah Konten ke FlipPlay');
     }
   });
-
-  const handleMediaChanged = (event) => {
-    if (!section.isConnected) {
-      window.removeEventListener('flipplay:media-changed', handleMediaChanged);
-      return;
-    }
-    const { mediaId, photosCount, reviewsCount, averageReviewRating } = event.detail || {};
-    if (!mediaId) {
-      return;
-    }
-    let changed = false;
-    state.media = state.media.map((item) => {
-      if (item.id === mediaId) {
-        changed = true;
-        return {
-          ...item,
-          ...(typeof photosCount === 'number' ? { photos_count: photosCount } : {}),
-          ...(typeof reviewsCount === 'number' ? { reviews_count: reviewsCount } : {}),
-          ...(averageReviewRating !== undefined ? { average_review_rating: averageReviewRating } : {}),
-        };
-      }
-      return item;
-    });
-    if (changed) {
-      renderStudioList();
-    }
-  };
-
-  window.addEventListener('flipplay:media-changed', handleMediaChanged);
 
   refreshBtn.addEventListener('click', loadStudioMedia);
   listRetryBtn.addEventListener('click', loadStudioMedia);
