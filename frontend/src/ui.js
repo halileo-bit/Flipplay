@@ -149,3 +149,32 @@ export function createMediaPlaceholder(media) {
   wrap.append(typeTag, titleInitial);
   return wrap;
 }
+
+export function installDialogLightDismissFallback() {
+  if ('closedBy' in HTMLDialogElement.prototype) {
+    return;
+  }
+
+  const isOutsideDialog = (event, targetDialog) => {
+    const rect = targetDialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  };
+
+  document.querySelectorAll('dialog[closedby="any"]').forEach((dialogEl) => {
+    let pressedOutside = false;
+    dialogEl.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutsideDialog(event, dialogEl);
+    });
+    dialogEl.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutsideDialog(event, dialogEl)) {
+        dialogEl.close();
+      }
+      pressedOutside = false;
+    });
+  });
+}

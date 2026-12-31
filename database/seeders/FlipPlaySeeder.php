@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\Media;
+use App\Models\MediaReview;
 use App\Models\User;
 
 class FlipPlaySeeder extends Seeder
@@ -127,6 +128,20 @@ class FlipPlaySeeder extends Seeder
         $user2->media()->attach([
             $mediaVideo3->id => ['status' => 'Saved', 'notes' => 'Rencana ditonton akhir pekan'],
             $mediaReading2->id => ['status' => 'Reading', 'notes' => 'Cerita sangat santai dan mendalam'],
+        ]);
+
+        MediaReview::create([
+            'media_id' => $mediaVideo1->id,
+            'user_id' => $user1->id,
+            'rating' => 10,
+            'comment' => 'Penutup yang sangat emosional, animasi pertarungan dan musiknya luar biasa.',
+        ]);
+
+        MediaReview::create([
+            'media_id' => $mediaVideo2->id,
+            'user_id' => $user2->id,
+            'rating' => 9,
+            'comment' => 'Visual Night City penuh warna dan ceritanya membekas meski hanya 10 episode.',
         ]);
     }
 }

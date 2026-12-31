@@ -12,7 +12,7 @@
 
   <main id="app-main" class="main-content container"></main>
 
-  <dialog id="media-detail-dialog" aria-labelledby="media-detail-title" closedby="any">
+  <dialog id="media-detail-dialog" class="detail-dialog-wide" aria-labelledby="media-detail-title" closedby="any">
     <div class="dialog-shell">
       <div class="dialog-header">
         <h1 id="media-detail-title" class="dialog-title">Detail Media</h1>
@@ -204,6 +204,18 @@
           <button type="submit" value="confirm" id="confirm-accept-btn" class="btn btn-danger">Ya, Lanjutkan</button>
         </form>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="photo-lightbox-dialog" class="lightbox-dialog" aria-labelledby="photo-lightbox-title" closedby="any">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="photo-lightbox-title" class="dialog-title">Galeri Foto</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Tutup galeri foto">Tutup</button>
+        </form>
+      </div>
+      <div id="photo-lightbox-body" class="dialog-body"></div>
     </div>
   </dialog>
 

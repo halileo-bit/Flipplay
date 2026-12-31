@@ -16,7 +16,9 @@ class MediaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Media::query();
+        $query = Media::query()
+            ->withCount(['photos', 'reviews'])
+            ->withAvg('reviews', 'rating');
 
         if ($request->filled('title')) {
             $query->where('title', 'like', '%' . $request->query('title') . '%');
@@ -44,7 +46,10 @@ class MediaController extends Controller
 
     public function show(Media $media): MediaResource
     {
-        return new MediaResource($media->load('users'));
+        $media->load(['users', 'photos.user', 'reviews.user'])
+            ->loadCount(['photos', 'reviews']);
+
+        return new MediaResource($media);
     }
 
     public function store(StoreMediaRequest $request)
@@ -80,8 +85,16 @@ class MediaController extends Controller
 
     public function destroy(Media $media): JsonResponse
     {
+        $media->loadMissing('photos');
+
         if ($media->thumbnail_path) {
             Storage::disk('public')->delete($media->thumbnail_path);
+        }
+
+        foreach ($media->photos as $photo) {
+            if ($photo->photo_path) {
+                Storage::disk('public')->delete($photo->photo_path);
+            }
         }
 
         $media->delete();

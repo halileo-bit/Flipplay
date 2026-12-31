@@ -121,7 +121,14 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 | `GET` | `/api/auth/me` | Bearer JWT | `user`, `creator` | Mengambil profil pengguna yang sedang login dari token JWT. |
 | `POST` | `/api/auth/logout` | Bearer JWT | `user`, `creator` | Keluar dari sesi dan mem-blacklist token JWT aktif. |
 | `GET` | `/api/media` | Tidak | Semua | Menampilkan daftar katalog media FlipPlay (mendukung filter `?title=`, `?search=`, `?type=`, `?genre=`, `?is_available=`). |
-| `GET` | `/api/media/{media}` | Tidak | Semua | Menampilkan detail satu media beserta daftar pengguna yang menyimpannya (`whenLoaded`). |
+| `GET` | `/api/media/{media}` | Tidak | Semua | Menampilkan detail satu media beserta daftar pengguna yang menyimpannya (`whenLoaded`), galeri foto, dan ulasan pengguna. |
+| `GET` | `/api/media/{media}/photos` | Tidak | Semua | Menampilkan daftar foto galeri milik satu media. |
+| `POST` | `/api/media/{media}/photos` | Bearer JWT | `user`, `creator` | Mengunggah satu atau beberapa foto galeri media (`photos[]`/`photo`, maks 2 MB per foto) beserta `caption` opsional. |
+| `DELETE` | `/api/media/{media}/photos/{photo}` | Bearer JWT | Pemilik foto, `creator` | Menghapus foto galeri milik sendiri (atau foto siapa saja jika login sebagai `creator`) sekaligus file fisiknya di storage. |
+| `GET` | `/api/media/{media}/reviews` | Tidak | Semua | Menampilkan daftar ulasan pengguna beserta rata-rata rating ulasan untuk satu media. |
+| `POST` | `/api/media/{media}/reviews` | Bearer JWT | `user`, `creator` | Menulis ulasan baru (`rating` 1–10 dan `comment`) pada suatu media (maksimal 1 ulasan per pengguna per media). |
+| `PUT/PATCH` | `/api/media/{media}/reviews/{review}` | Bearer JWT | Pemilik ulasan | Memperbarui rating dan isi ulasan milik sendiri. |
+| `DELETE` | `/api/media/{media}/reviews/{review}` | Bearer JWT | Pemilik ulasan, `creator` | Menghapus ulasan milik sendiri, atau menghapus ulasan siapa saja jika login sebagai `creator`. |
 | `GET` | `/api/users` | Bearer JWT | `user`, `creator` | Menampilkan daftar pengguna beserta jumlah koleksi masing-masing. |
 | `GET` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Menampilkan detail profil pengguna beserta koleksi medianya. |
 | `PUT/PATCH` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Memperbarui data profil pengguna. |
@@ -132,7 +139,7 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 | `POST` | `/api/creator/media` | Bearer JWT | `creator` | Menambahkan media baru ke katalog (mendukung `FormData` dan upload file `thumbnail`). |
 | `GET` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menampilkan detail media di Creator Studio. |
 | `PUT/PATCH` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Memperbarui data media di Creator Studio. |
-| `DELETE` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menghapus media beserta file thumbnail-nya dari disk `public`. |
+| `DELETE` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menghapus media beserta file thumbnail dan foto galerinya dari disk `public`. |
 | `POST` | `/api/creator/media/{media}/thumbnail` | Bearer JWT | `creator` | Mengunggah atau mengganti file cover/thumbnail media (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB) menggunakan `FormData`. |
 | `POST` | `/api/media` | Bearer JWT | `creator` | Menambahkan media baru (dibatasi khusus `creator`). |
 | `PUT/PATCH` | `/api/media/{media}` | Bearer JWT | `creator` | Memperbarui media (dibatasi khusus `creator`). |

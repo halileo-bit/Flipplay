@@ -139,7 +139,9 @@ export function renderCatalogPage(container, navigate) {
     state.media.forEach((media) => {
       const card = createEl('article', 'card media-card');
 
-      const thumbWrap = createEl('div', 'media-thumb-box');
+      const thumbWrap = createEl('button', 'media-thumb-box media-card-trigger');
+      thumbWrap.type = 'button';
+      thumbWrap.setAttribute('aria-label', `Lihat detail dan galeri ${media.title}`);
       if (media.thumbnail_url) {
         const img = document.createElement('img');
         img.src = media.thumbnail_url;
@@ -157,9 +159,14 @@ export function renderCatalogPage(container, navigate) {
         media.type
       );
       thumbWrap.append(typeBadge);
+      thumbWrap.addEventListener('click', () => openMediaDetailDialog(media.id));
 
       const body = createEl('div', 'media-card-body');
-      const titleEl = createEl('h2', 'media-card-title', media.title);
+      const titleEl = createEl('h2', 'media-card-title');
+      const titleBtn = createEl('button', 'media-title-btn', media.title);
+      titleBtn.type = 'button';
+      titleBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
+      titleEl.append(titleBtn);
 
       const metaRow = createEl('div', 'media-meta-row');
       metaRow.append(createEl('span', 'rating-pill', `★ ${Number(media.rating ?? 0).toFixed(1)}`));
@@ -171,6 +178,12 @@ export function renderCatalogPage(container, navigate) {
           media.is_available ? 'Tersedia' : 'Tidak Tersedia'
         )
       );
+      metaRow.append(createEl('span', 'badge badge-gallery-count', `${media.photos_count ?? 0} foto`));
+      const reviewLabel =
+        media.reviews_count > 0 && media.average_review_rating != null
+          ? `${media.reviews_count} ulasan (★ ${Number(media.average_review_rating).toFixed(1)})`
+          : `${media.reviews_count ?? 0} ulasan`;
+      metaRow.append(createEl('span', 'badge badge-review-count', reviewLabel));
 
       const genreText = createEl('p', 'media-genre', media.genre);
 
@@ -193,7 +206,7 @@ export function renderCatalogPage(container, navigate) {
       }
 
       const actions = createEl('div', 'media-card-actions');
-      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail');
+      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail & Galeri');
       detailBtn.type = 'button';
       detailBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
 
@@ -239,6 +252,35 @@ export function renderCatalogPage(container, navigate) {
       refreshBtn.disabled = false;
     }
   }
+
+  const handleMediaChanged = (event) => {
+    if (!section.isConnected) {
+      window.removeEventListener('flipplay:media-changed', handleMediaChanged);
+      return;
+    }
+    const { mediaId, photosCount, reviewsCount, averageReviewRating } = event.detail || {};
+    if (!mediaId) {
+      return;
+    }
+    let changed = false;
+    state.media = state.media.map((item) => {
+      if (item.id === mediaId) {
+        changed = true;
+        return {
+          ...item,
+          ...(typeof photosCount === 'number' ? { photos_count: photosCount } : {}),
+          ...(typeof reviewsCount === 'number' ? { reviews_count: reviewsCount } : {}),
+          ...(averageReviewRating !== undefined ? { average_review_rating: averageReviewRating } : {}),
+        };
+      }
+      return item;
+    });
+    if (changed) {
+      renderGrid();
+    }
+  };
+
+  window.addEventListener('flipplay:media-changed', handleMediaChanged);
 
   searchForm.addEventListener('submit', (event) => {
     event.preventDefault();

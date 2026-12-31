@@ -101,5 +101,12 @@ export function initRouter() {
     navigate(anchor.getAttribute('href') || '/');
   });
 
+  window.addEventListener('flipplay:navigate', (event) => {
+    const targetPath = event.detail?.path;
+    if (typeof targetPath === 'string' && targetPath) {
+      navigate(targetPath);
+    }
+  });
+
   renderRoute();
 }

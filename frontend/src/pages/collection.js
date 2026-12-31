@@ -101,7 +101,9 @@ export function renderCollectionPage(container) {
     state.items.forEach((media) => {
       const card = createEl('article', 'card media-card');
 
-      const thumbWrap = createEl('div', 'media-thumb-box');
+      const thumbWrap = createEl('button', 'media-thumb-box media-card-trigger');
+      thumbWrap.type = 'button';
+      thumbWrap.setAttribute('aria-label', `Lihat detail dan galeri ${media.title}`);
       if (media.thumbnail_url) {
         const img = document.createElement('img');
         img.src = media.thumbnail_url;
@@ -118,9 +120,15 @@ export function renderCollectionPage(container) {
         media.type
       );
       thumbWrap.append(typeBadge);
+      thumbWrap.addEventListener('click', () => openMediaDetailDialog(media.id));
 
       const body = createEl('div', 'media-card-body');
-      body.append(createEl('h2', 'media-card-title', media.title));
+      const titleEl = createEl('h2', 'media-card-title');
+      const titleBtn = createEl('button', 'media-title-btn', media.title);
+      titleBtn.type = 'button';
+      titleBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
+      titleEl.append(titleBtn);
+      body.append(titleEl);
       body.append(createEl('p', 'media-genre', media.genre));
 
       if (media.collection_meta) {
@@ -135,7 +143,7 @@ export function renderCollectionPage(container) {
       }
 
       const actions = createEl('div', 'media-card-actions');
-      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail');
+      const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail & Galeri');
       detailBtn.type = 'button';
       detailBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
 
