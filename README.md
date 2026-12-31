@@ -199,8 +199,8 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 php artisan test
 ```
 
-### 2. Pengujian API via Postman
-1. Buka aplikasi **Postman**.
+### 2. Pengujian API via Postman/Bruno
+1. Buka aplikasi **Postman/Bruno**.
 2. Klik **Import** dan pilih file [`FlipPlay_API.postman_collection.json`](FlipPlay_API.postman_collection.json).
 3. Variabel `{{baseUrl}}` default mengarah ke `http://127.0.0.1:8000/api`.
 4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, dan Creator Studio.
