@@ -1,6 +1,12 @@
 # 🎬 FlipPlay — REST API (Laravel 12) & Frontend Integration
 
-Proyek **FlipPlay** adalah aplikasi web full-stack manajemen katalog hiburan (*Video Streaming* & *Digital Reading*) yang terdiri dari **Backend REST API (Laravel 12 + JWT + RBAC + File Upload + CORS)** dan **Frontend SPA (Vite + Modular JavaScript)**.
+## 📌 Deskripsi Proyek
+
+**FlipPlay** adalah aplikasi web full-stack portal manajemen katalog hiburan untuk konten **Video Streaming** (anime, film, serial) dan **Digital Reading** (manga dan bacaan digital), yang memadukan pengelolaan katalog kreator dengan fitur komunitas ala IMDb seperti **galeri foto adegan** dan **ulasan pengguna ber-rating (1–10)**.
+
+Aplikasi ini dibangun menggunakan arsitektur terpisah (*decoupled*):
+- **Backend REST API (Laravel 12)**: Menyediakan endpoint autentikasi **JWT (`Bearer Token`)**, pembatasan hak akses berbasis peran (**RBAC** untuk `user` dan `creator`), validasi terstruktur melalui Form Request & API Resource, penyimpanan relasional MySQL (*users*, *media*, *media_user*, *media_photos*, *media_reviews*), unggah file cover & galeri ke storage publik, serta dukungan **CORS**.
+- **Frontend SPA (Vite + Vanilla ES Modules)**: Antarmuka web satu halaman (*Single Page Application*) yang responsif dan interaktif untuk menjelajahi katalog, mengelola koleksi tontonan/bacaan pribadi, mengunggah dan menelusuri foto galeri dalam *Lightbox*, menulis ulasan beserta rating, serta mengelola konten katalog melalui **Creator Studio**.
 
 ---
 
@@ -14,45 +20,32 @@ Flipplay/
 │   ├── cors.php                           # Konfigurasi CORS untuk akses cross-origin frontend
 │   └── jwt.php                            # Konfigurasi JWT Auth
 ├── database/
-│   ├── migrations/                        # Tabel users, media, media_user, role, thumbnail_path
-│   └── seeders/FlipPlaySeeder.php         # Seeder akun demo (creator & user) serta katalog awal
-├── routes/api.php                         # Definisi seluruh endpoint REST API
+│   ├── migrations/                        # Tabel users, media, media_user, media_photos, media_reviews, role, thumbnail_path
+│   └── seeders/FlipPlaySeeder.php         # Seeder akun demo (creator & user), katalog awal, koleksi, dan contoh ulasan
+├── routes/api.php                         # Definisi seluruh endpoint REST API (31 route)
 ├── frontend/                              # Aplikasi Frontend SPA (Vite + Vanilla ES Modules)
 │   ├── .env.example                       # Contoh konfigurasi VITE_API_BASE_URL
 │   ├── index.html                         # Entry HTML semantik & modal dialog native
 │   ├── package.json                       # Script dev/build Vite
-│   └── src/                               # Config, auth, api wrapper, router, navbar, pages
+│   └── src/                               # Config, auth, api wrapper, router, navbar, components, pages
 ├── .env.example                           # Contoh konfigurasi environment backend Laravel
-├── FlipPlay_API.postman_collection.json   # Koleksi Postman untuk pengujian endpoint API
+├── FlipPlay_API.postman_collection.json   # Koleksi Postman (Folder 1–6) untuk pengujian seluruh endpoint API
 └── README.md                              # Dokumentasi proyek
 ```
 
 ---
 
-## 🔐 Akun Demo (`user` dan `creator`)
+## 🚀 Langkah Instalasi, Konfigurasi, dan Menjalankan Proyek
 
-Database seeder menyediakan akun demo berikut (password untuk semua akun: **`password123`**):
+Pastikan **PHP 8.2+**, **Composer**, **MySQL** (misalnya melalui XAMPP), serta **Node.js & npm** sudah terpasang dan aktif.
 
-| Nama | Email | Password | Role | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| **Creator Studio** | `creator@flipplay.test` | `password123` | `creator` | Memiliki akses penuh ke halaman **Creator Studio** (CRUD & upload cover) serta Koleksi Saya. |
-| **Fikri Maulana** | `fikri@flipplay.test` | `password123` | `user` | Pengguna biasa; dapat menjelajahi katalog dan mengelola koleksi pribadi (tidak dapat mengakses Creator Studio). |
-| **Alya Putri** | `alya@flipplay.test` | `password123` | `user` | Pengguna biasa dengan koleksi media awal. |
-| **Rizky Pratama** | `rizky@flipplay.test` | `password123` | `user` | Pengguna biasa tanpa koleksi awal. |
-
----
-
-## 🚀 Cara Menjalankan Proyek
-
-### 1. Menjalankan Backend (Laravel 12)
-
-Pastikan PHP 8.2+, Composer, dan MySQL (misalnya melalui XAMPP) sudah aktif.
+### 1. Instalasi & Konfigurasi Backend (Laravel 12)
 
 1. Masuk ke folder root proyek:
    ```bash
    cd Flipplay
    ```
-2. Install dependensi PHP (jika belum):
+2. Install dependensi PHP:
    ```bash
    composer install
    ```
@@ -60,21 +53,34 @@ Pastikan PHP 8.2+, Composer, dan MySQL (misalnya melalui XAMPP) sudah aktif.
    ```bash
    cp .env.example .env
    ```
-   Sesuaikan koneksi MySQL pada `.env` (default: database `flipplay`, user `root`, password kosong). Pastikan database `flipplay` sudah dibuat di MySQL.
-4. Generate application key dan JWT secret (jika masih kosong di `.env`):
+4. Sesuaikan konfigurasi database MySQL, URL aplikasi, CORS, dan JWT di dalam file `.env` (pastikan database `flipplay` sudah dibuat terlebih dahulu di MySQL / phpMyAdmin):
+   ```env
+   APP_URL=http://127.0.0.1:8000
+
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=flipplay
+   DB_USERNAME=root
+   DB_PASSWORD=
+
+   CORS_ALLOWED_ORIGINS=*
+   JWT_ALGO=HS256
+   ```
+5. Generate application key dan JWT secret (jika `APP_KEY` atau `JWT_SECRET` di `.env` masih kosong):
    ```bash
    php artisan key:generate
    php artisan jwt:secret
    ```
-5. Jalankan migrasi dan seeder database:
+6. Jalankan migrasi tabel dan seeder data awal:
    ```bash
    php artisan migrate:fresh --seed
    ```
-6. Buat symbolic link storage agar file thumbnail yang diunggah dapat diakses melalui URL publik:
+7. Buat symbolic link storage agar file thumbnail cover dan foto galeri dapat diakses melalui URL publik (`/storage/...`):
    ```bash
    php artisan storage:link
    ```
-7. Jalankan server backend Laravel:
+8. Jalankan server backend Laravel:
    ```bash
    php artisan serve
    ```
@@ -82,9 +88,7 @@ Pastikan PHP 8.2+, Composer, dan MySQL (misalnya melalui XAMPP) sudah aktif.
 
 ---
 
-### 2. Menjalankan Frontend (Vite SPA)
-
-Pastikan Node.js dan npm sudah terpasang.
+### 2. Instalasi, Konfigurasi & Menjalankan Frontend (Vite SPA)
 
 1. Buka terminal baru dan masuk ke folder `frontend`:
    ```bash
@@ -98,7 +102,7 @@ Pastikan Node.js dan npm sudah terpasang.
    ```bash
    cp .env.example .env
    ```
-   Isi default `frontend/.env`:
+   Pastikan isi `frontend/.env` mengarah ke URL REST API backend Laravel:
    ```env
    VITE_API_BASE_URL=http://127.0.0.1:8000/api
    ```
@@ -107,6 +111,67 @@ Pastikan Node.js dan npm sudah terpasang.
    npm run dev
    ```
    Frontend aktif di: **`http://localhost:5173`** (atau alamat port Vite yang tampil di terminal).
+
+---
+
+## 🔐 Akun Demo (`user` dan `creator`)
+
+Database seeder menyediakan 4 akun demo berikut (password untuk semua akun: **`password123`**):
+
+| Nama | Email | Password | Role | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Creator Studio** | `creator@flipplay.test` | `password123` | `creator` | Akses penuh ke **Creator Studio** (CRUD media, upload cover), moderasi hapus foto galeri & ulasan siapa saja, serta Koleksi Saya. |
+| **Fikri Maulana** | `fikri@flipplay.test` | `password123` | `user` | Pengguna biasa; dapat menjelajahi katalog, mengelola Koleksi Saya, mengunggah & menghapus foto galerinya sendiri, serta menulis/mengedit/menghapus ulasan miliknya. |
+| **Alya Putri** | `alya@flipplay.test` | `password123` | `user` | Pengguna biasa dengan koleksi media dan contoh ulasan awal. |
+| **Rizky Pratama** | `rizky@flipplay.test` | `password123` | `user` | Pengguna biasa tanpa koleksi dan ulasan awal (cocok untuk uji tambah koleksi/ulasan dari nol). |
+
+---
+
+## ✨ Daftar Fitur yang Diimplementasikan & Cara Penggunaannya
+
+### 1. Katalog Media Interaktif, Pencarian & Filter
+- **Deskripsi**: Halaman utama (`/`) menampilkan daftar seluruh media lengkap dengan cover/poster, badge tipe (`Video Streaming` / `Digital Reading`), genre, rating katalog, tahun rilis, status ketersediaan, jumlah foto galeri, serta jumlah & rata-rata rating ulasan pengguna.
+- **Cara Menggunakan**:
+  1. Buka **`http://localhost:5173`** (dapat diakses publik tanpa login).
+  2. Gunakan kolom **Cari Judul Media** dan/atau dropdown **Filter Tipe** lalu klik **Cari** untuk menyaring daftar, atau **Muat Ulang** untuk mengatur ulang filter.
+  3. Klik langsung **cover/poster**, **judul media**, atau tombol **Detail & Galeri** pada kartu mana pun untuk membuka modal detail lengkap media tersebut.
+
+### 2. Autentikasi JWT & Pembatasan Peran (RBAC)
+- **Deskripsi**: Sistem registrasi, login, dan logout berbasis token **JWT** (`Authorization: Bearer <token>`), lengkap dengan pemutusan sesi (*token blacklist*) saat logout dan pembatasan halaman/endpoint antara `user` dan `creator`.
+- **Cara Menggunakan**:
+  1. Klik **Register** (`/register`) untuk membuat akun baru (secara otomatis mendapat role `user`), atau klik **Login** (`/login`) menggunakan salah satu akun demo di atas.
+  2. Token dan data pengguna tersimpan di sesi browser sehingga navbar menyesuaikan menu (**Koleksi Saya** untuk semua user login, ditambah **Creator Studio** khusus `creator`).
+  3. Klik **Logout** pada navbar untuk mengakhiri sesi dan mem-blacklist token aktif.
+
+### 3. Koleksi Media Pribadi (`Koleksi Saya`) dengan Status & Catatan
+- **Deskripsi**: Setiap pengguna login dapat menyimpan media favorit ke daftar koleksinya, menandai progres melalui **Status Koleksi**, serta menambahkan **Catatan/Notes** pribadi tanpa duplikasi.
+- **Cara Menggunakan**:
+  1. Di halaman **Katalog**, klik **Simpan ke Koleksi** pada kartu media yang diinginkan.
+  2. Pilih status (`Saved`, `Watching`, `Reading`, atau `Completed`) dan isi **Catatan / Notes** (opsional, maksimal 255 karakter), lalu klik **Simpan ke Koleksi**.
+  3. Buka menu **Koleksi Saya** (`/collection`) untuk melihat seluruh media tersimpan beserta status dan catatannya; klik cover/judul/tombol **Detail & Galeri** untuk melihat detailnya, atau klik **Hapus dari Koleksi** untuk menghapus dengan konfirmasi.
+
+### 4. Galeri Foto ala IMDb & Lightbox Viewer
+- **Deskripsi**: Setiap media memiliki bagian **Photos** bergaya mozaik ala IMDb (2 foto besar di baris atas dan 3 foto di baris bawah, tombol **Lihat Semua** bila foto lebih dari 5, serta penampil layar penuh **Lightbox** dengan strip thumbnail). Baik `user` biasa maupun `creator` yang sudah login dapat ikut menyumbangkan foto dari tontonan/bacaannya.
+- **Cara Menggunakan**:
+  1. Buka detail media mana pun lalu gulir ke bagian **Photos**.
+  2. **Menonton/Melihat Galeri**: Klik foto mana saja untuk membukanya di **Lightbox**. Gunakan tombol **← Sebelumnya** / **Berikutnya →**, tombol panah keyboard (`←` / `→`), strip thumbnail di bawah foto, atau tautan **Buka Gambar Asli**. Jika foto berjumlah lebih dari 5, klik **Lihat Semua** untuk membuka seluruh grid foto.
+  3. **Menambah Foto (Login sebagai `user` atau `creator`)**: Klik tombol **`+ Add photo`**, pilih 1 hingga 10 file gambar sekaligus (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB per file), isi keterangan/caption opsional, lihat pratinjau lokal, lalu klik **Unggah ke Galeri**.
+  4. **Menghapus Foto**: Klik tombol **`×`** pada pojok kanan atas foto (atau **Hapus Foto Ini** di Lightbox). Role `user` hanya dapat menghapus foto unggahannya sendiri, sedangkan `creator` dapat menghapus foto siapa saja.
+
+### 5. Ulasan Pengguna dengan Rating (1–10)
+- **Deskripsi**: Pengguna yang sudah login (`user` maupun `creator`) dapat memberikan penilaian angka **1–10** beserta komentar ulasan pada setiap media (maksimal 1 ulasan per pengguna per media), mengedit ulasan sendiri, dan menghitung rata-rata rating ulasan secara otomatis.
+- **Cara Menggunakan**:
+  1. Buka detail media lalu gulir ke bagian **Ulasan Pengguna** (pengunjung tanpa login tetap dapat membaca seluruh ulasan).
+  2. Login sebagai `user` atau `creator`, klik tombol **`+ Tulis Ulasan`**, pilih **Rating Anda (1 - 10)**, tulis komentar (3–1000 karakter), lalu klik **Kirim Ulasan**.
+  3. Untuk mengubah ulasan sendiri, klik **Edit Ulasan** lalu **Simpan Perubahan**. Untuk menghapus, klik **Hapus** (tersedia untuk pemilik ulasan dan `creator`).
+
+### 6. Creator Studio (CRUD Konten & Upload Cover)
+- **Deskripsi**: Panel pengelolaan katalog khusus role **`creator`** (`/creator-studio`) untuk menambah, mengubah, mengunggah/mengganti cover/thumbnail media, memantau jumlah foto galeri serta ulasan, dan menghapus media beserta file penyimpanannya.
+- **Cara Menggunakan**:
+  1. Login menggunakan `creator@flipplay.test` (`password123`), lalu buka menu **Creator Studio**.
+  2. **Tambah Konten Baru**: Isi formulir metadata media (otomatis menyesuaikan field *Video Streaming* atau *Digital Reading*), sertakan file **Cover / Thumbnail** (opsional), lalu klik **Tambah Konten ke FlipPlay**.
+  3. **Upload / Ganti Cover Cepat**: Klik **Upload Cover** pada salah satu baris media, pilih file gambar (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB), cek pratinjau lokal, lalu klik **Unggah Cover**.
+  4. **Edit & Hapus Konten**: Klik **Edit** untuk memperbarui detail media atau mengganti cover, **Galeri & Detail** untuk membuka pratinjau detail/galeri/ulasan, dan **Hapus** untuk menghapus media beserta cover dan foto galerinya dari storage.
 
 ---
 
@@ -160,7 +225,7 @@ php artisan test
 1. Buka aplikasi **Postman**.
 2. Klik **Import** dan pilih file [`FlipPlay_API.postman_collection.json`](FlipPlay_API.postman_collection.json).
 3. Variabel `{{baseUrl}}` default mengarah ke `http://127.0.0.1:8000/api`.
-4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, dan Creator Studio.
+4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, Creator Studio, **5. Galeri Foto Media (IMDb Style)**, dan **6. Ulasan & Rating Pengguna**.
 
 ### 3. Build Frontend Production Check
 ```bash
