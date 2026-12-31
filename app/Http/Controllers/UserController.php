@@ -67,7 +67,10 @@ class UserController extends Controller
 
     public function collection(User $user)
     {
-        $collection = $user->media()->latest('media_user.created_at')->paginate(10);
+        $collection = $user->media()
+            ->where('publication_status', 'published')
+            ->latest('media_user.created_at')
+            ->paginate(10);
 
         return MediaResource::collection($collection);
     }
@@ -76,6 +79,13 @@ class UserController extends Controller
     {
         $mediaId = $request->validated()['media_id'];
         $media = Media::findOrFail($mediaId);
+
+        if ($media->publication_status !== 'published') {
+            return response()->json([
+                'message' => 'Konten belum dipublikasikan ke katalog FlipPlay.',
+                'error' => 'MEDIA_NOT_PUBLISHED',
+            ], 404);
+        }
 
         if ($user->media()->where('media_id', $mediaId)->exists()) {
             return response()->json([

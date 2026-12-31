@@ -20,9 +20,9 @@ Flipplay/
 │   ├── cors.php                           # Konfigurasi CORS untuk akses cross-origin frontend
 │   └── jwt.php                            # Konfigurasi JWT Auth
 ├── database/
-│   ├── migrations/                        # Tabel users, media, media_user, role, thumbnail_path
+│   ├── migrations/                        # Tabel users, media, media_user, role, thumbnail_path, publication_status
 │   └── seeders/FlipPlaySeeder.php         # Seeder akun demo (creator & user), katalog awal, dan contoh koleksi
-├── routes/api.php                         # Definisi seluruh endpoint REST API (23 route)
+├── routes/api.php                         # Definisi seluruh endpoint REST API (25 route)
 ├── frontend/                              # Aplikasi Frontend SPA (Vite + Vanilla ES Modules)
 │   ├── .env.example                       # Contoh konfigurasi VITE_API_BASE_URL
 │   ├── index.html                         # Entry HTML semantik & modal dialog native
@@ -150,13 +150,17 @@ Database seeder menyediakan 4 akun demo berikut (password untuk semua akun: **`p
   2. Pilih status (`Saved`, `Watching`, `Reading`, atau `Completed`) dan isi **Catatan / Notes** (opsional, maksimal 255 karakter), lalu klik **Simpan ke Koleksi**.
   3. Buka menu **Koleksi Saya** (`/collection`) untuk melihat seluruh media tersimpan beserta status dan catatannya; klik **Detail** untuk melihat detail media, atau **Hapus dari Koleksi** untuk menghapus dengan dialog konfirmasi.
 
-### 4. Creator Studio (CRUD Konten & Upload Cover/Thumbnail)
-- **Deskripsi**: Panel pengelolaan katalog khusus role **`creator`** (`/creator-studio`) untuk menambah, mengubah, mengunggah/mengganti cover/thumbnail media (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB) menggunakan `FormData`, dan menghapus media beserta file thumbnail-nya dari storage publik.
+### 4. Creator Studio (CRUD Konten, Upload Cover & Manajemen Publikasi)
+- **Deskripsi**: Panel pengelolaan katalog khusus role **`creator`** (`/creator-studio`) untuk menambah konten, mengelola status publikasi (`draft` dan `published`), mengubah data, mengunggah/mengganti cover/thumbnail (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB) dengan `FormData`, serta menghapus media.
+- **Aturan Publikasi Konten**:
+  - Setiap konten baru yang dibuat otomatis disetel oleh backend menjadi **`draft`** (`publication_status = 'draft'`).
+  - Konten **`draft`** tetap tersimpan di database dan dapat dikelola/pratinjau di **Creator Studio**, namun tidak muncul di katalog publik (`GET /api/media`), mengembalikan `404` pada detail publik (`GET /api/media/{media}`), dan tidak dapat ditambahkan ke koleksi user.
+  - Perubahan status publikasi (`draft` ↔ `published`) hanya diizinkan untuk role **`creator`** melalui endpoint khusus publikasi (`PATCH /api/creator/media/{media}/publication`).
 - **Cara Menggunakan**:
   1. Login menggunakan `creator@flipplay.test` (`password123`), lalu buka menu **Creator Studio**.
-  2. **Tambah Konten Baru**: Isi formulir metadata media (otomatis menyesuaikan field *Video Streaming* atau *Digital Reading*), sertakan file **Cover / Thumbnail** (opsional), lalu klik **Tambah Konten ke FlipPlay**.
-  3. **Upload / Ganti Cover Cepat**: Klik **Upload Cover** pada salah satu baris media, pilih file gambar (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB), cek pratinjau lokal, lalu klik **Unggah Cover**.
-  4. **Edit & Hapus Konten**: Klik **Edit** untuk memperbarui detail media atau mengganti cover, **Detail** untuk melihat pratinjau konten, dan **Hapus** untuk menghapus media beserta file cover-nya dari disk `public`.
+  2. **Tambah Konten Baru**: Isi formulir metadata media, sertakan file **Cover / Thumbnail** (opsional), lalu klik **Tambah Konten ke FlipPlay**. Konten otomatis masuk daftar Creator Studio dengan badge **`Draft`**.
+  3. **Kelola Publikasi (`Publish` / `Set Draft`)**: Gunakan dropdown **Filter Status** (`Semua Status`, `Draft`, `Published`) untuk menyaring konten, lalu klik **`Publish`** agar konten tayang di katalog publik FlipPlay atau **`Set Draft`** untuk menarik kembali konten dari katalog publik.
+  4. **Upload Cover, Detail, Edit & Hapus**: Klik **Upload Cover** untuk unggah cepat gambar cover, **Detail** untuk pratinjau lengkap termasuk status publikasinya, **Edit** untuk memperbarui metadata, atau **Hapus** untuk menghapus media beserta file cover-nya dari disk `public`.
 
 ---
 
@@ -170,21 +174,22 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 | `POST` | `/api/auth/login` | Tidak | Semua | Autentikasi email & password, mengembalikan token JWT, `expires_in`, dan data user beserta `role`. |
 | `GET` | `/api/auth/me` | Bearer JWT | `user`, `creator` | Mengambil profil pengguna yang sedang login dari token JWT. |
 | `POST` | `/api/auth/logout` | Bearer JWT | `user`, `creator` | Keluar dari sesi dan mem-blacklist token JWT aktif. |
-| `GET` | `/api/media` | Tidak | Semua | Menampilkan daftar katalog media FlipPlay (mendukung filter `?title=`, `?search=`, `?type=`, `?genre=`, `?is_available=`). |
-| `GET` | `/api/media/{media}` | Tidak | Semua | Menampilkan detail satu media beserta daftar pengguna yang menyimpannya (`whenLoaded`). |
+| `GET` | `/api/media` | Tidak | Semua | Menampilkan katalog media FlipPlay berstatus **`published`** (mendukung filter `?title=`, `?search=`, `?type=`, `?genre=`, `?is_available=`). |
+| `GET` | `/api/media/{media}` | Tidak | Semua | Menampilkan detail media **`published`** beserta daftar penyimpannya (mengembalikan `404` jika masih **`draft`**). |
 | `GET` | `/api/users` | Bearer JWT | `user`, `creator` | Menampilkan daftar pengguna beserta jumlah koleksi masing-masing. |
 | `GET` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Menampilkan detail profil pengguna beserta koleksi medianya. |
 | `PUT/PATCH` | `/api/users/{user}` | Bearer JWT | `user`, `creator` | Memperbarui data profil pengguna. |
-| `GET` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menampilkan koleksi media pribadi milik pengguna tertentu. |
-| `POST` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menambahkan media ke koleksi pribadi pengguna (menolak duplikat dengan HTTP `422`). |
+| `GET` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menampilkan koleksi media pribadi milik pengguna tertentu (hanya menampilkan konten **`published`**). |
+| `POST` | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` | Menambahkan media **`published`** ke koleksi pribadi pengguna (duplikat `422`, konten `draft` `404`). |
 | `DELETE` | `/api/users/{user}/collection/{media}` | Bearer JWT | `user`, `creator` | Menghapus media dari koleksi pengguna (HTTP `404` jika media tidak ada di koleksi). |
-| `GET` | `/api/creator/media` | Bearer JWT | `creator` | Menampilkan daftar media di halaman Creator Studio. |
-| `POST` | `/api/creator/media` | Bearer JWT | `creator` | Menambahkan media baru ke katalog (mendukung `FormData` dan upload file `thumbnail`). |
-| `GET` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menampilkan detail media di Creator Studio. |
-| `PUT/PATCH` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Memperbarui data media di Creator Studio. |
+| `GET` | `/api/creator/media` | Bearer JWT | `creator` | Menampilkan seluruh media di Creator Studio (`draft` dan `published`, mendukung filter `?publication_status=draft\|published`). |
+| `POST` | `/api/creator/media` | Bearer JWT | `creator` | Menambahkan media baru dengan status awal otomatis **`draft`** dari backend (mendukung `FormData` dan upload `thumbnail`). |
+| `GET` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menampilkan detail media di Creator Studio (termasuk konten berstatus **`draft`**). |
+| `PUT/PATCH` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Memperbarui metadata media di Creator Studio (tanpa mengubah `publication_status`). |
+| `PATCH/PUT` | `/api/creator/media/{media}/publication` | Bearer JWT | `creator` | Mengubah `publication_status` konten (`draft` ↔ `published`; `422` jika status tidak valid, `403` untuk role `user`). |
 | `DELETE` | `/api/creator/media/{media}` | Bearer JWT | `creator` | Menghapus media beserta file thumbnail-nya dari disk `public`. |
 | `POST` | `/api/creator/media/{media}/thumbnail` | Bearer JWT | `creator` | Mengunggah atau mengganti file cover/thumbnail media (`jpg`, `jpeg`, `png`, `webp`, maks 2 MB) menggunakan `FormData`. |
-| `POST` | `/api/media` | Bearer JWT | `creator` | Menambahkan media baru (dibatasi khusus `creator`). |
+| `POST` | `/api/media` | Bearer JWT | `creator` | Menambahkan media baru (status awal **`draft`**, dibatasi khusus `creator`). |
 | `PUT/PATCH` | `/api/media/{media}` | Bearer JWT | `creator` | Memperbarui media (dibatasi khusus `creator`). |
 | `DELETE` | `/api/media/{media}` | Bearer JWT | `creator` | Menghapus media (dibatasi khusus `creator`). |
 | `POST` | `/api/users` | Bearer JWT | `creator` | Membuat user baru oleh `creator`. |

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Media;
 use App\Http\Requests\StoreMediaRequest;
+use App\Http\Requests\UpdateMediaPublicationRequest;
 use App\Http\Requests\UpdateMediaRequest;
 use App\Http\Requests\UploadMediaThumbnailRequest;
 use App\Http\Resources\MediaResource;
@@ -16,7 +17,14 @@ class MediaController extends Controller
 {
     public function index(Request $request)
     {
+        $isCreatorStudio = $request->routeIs('creator.*');
         $query = Media::query();
+
+        if (! $isCreatorStudio) {
+            $query->published();
+        } elseif ($request->filled('publication_status')) {
+            $query->where('publication_status', $request->query('publication_status'));
+        }
 
         if ($request->filled('title')) {
             $query->where('title', 'like', '%' . $request->query('title') . '%');
@@ -42,20 +50,28 @@ class MediaController extends Controller
         return MediaResource::collection($media);
     }
 
-    public function show(Media $media): MediaResource
+    public function show(Request $request, Media $media): MediaResource|JsonResponse
     {
+        if (! $request->routeIs('creator.*') && $media->publication_status !== 'published') {
+            return response()->json([
+                'message' => 'Konten belum dipublikasikan ke katalog FlipPlay.',
+            ], 404);
+        }
+
         return new MediaResource($media->load('users'));
     }
 
     public function store(StoreMediaRequest $request)
     {
-        $data = collect($request->validated())->except('thumbnail')->all();
+        $data = collect($request->validated())->except(['thumbnail', 'publication_status'])->all();
 
         if ($request->hasFile('thumbnail')) {
             $data['thumbnail_path'] = $this->storeThumbnail($request->file('thumbnail'));
         }
 
-        $media = Media::create($data);
+        $media = new Media($data);
+        $media->publication_status = 'draft';
+        $media->save();
 
         return (new MediaResource($media))
             ->response()
@@ -64,7 +80,7 @@ class MediaController extends Controller
 
     public function update(UpdateMediaRequest $request, Media $media): MediaResource
     {
-        $data = collect($request->validated())->except('thumbnail')->all();
+        $data = collect($request->validated())->except(['thumbnail', 'publication_status'])->all();
 
         if ($request->hasFile('thumbnail')) {
             $data['thumbnail_path'] = $this->storeThumbnail(
@@ -103,6 +119,20 @@ class MediaController extends Controller
         return response()->json([
             'message' => 'Thumbnail media berhasil diunggah.',
             'thumbnail_url' => $media->thumbnail_url,
+            'data' => new MediaResource($media),
+        ], 200);
+    }
+
+    public function updatePublication(UpdateMediaPublicationRequest $request, Media $media): JsonResponse
+    {
+        $status = $request->validated()['publication_status'];
+        $media->publication_status = $status;
+        $media->save();
+
+        return response()->json([
+            'message' => $status === 'published'
+                ? "Konten '{$media->title}' berhasil dipublikasikan ke katalog FlipPlay."
+                : "Konten '{$media->title}' dikembalikan ke status draft dan disembunyikan dari katalog.",
             'data' => new MediaResource($media),
         ], 200);
     }

@@ -1146,6 +1146,201 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "4.12 Publikasi: Detail Media Draft di Katalog Publik (404 Not Found)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media/7",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"media",
+								"7"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.13 Creator: Publikasikan Media (Draft ke Published)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"publication_status\": \"published\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/7/publication",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"7",
+								"publication"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.14 Creator: Kembalikan Media ke Draft (Unpublish)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"publication_status\": \"draft\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/7/publication",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"7",
+								"publication"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.15 Authorization: User Biasa Ubah Publikasi Ditolak (403 Forbidden)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"publication_status\": \"published\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/7/publication",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"7",
+								"publication"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.16 Creator: Validasi Status Publikasi Tidak Valid (422)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creatorToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"publication_status\": \"archived\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/7/publication",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"7",
+								"publication"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		}

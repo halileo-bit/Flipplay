@@ -118,6 +118,11 @@ class FlipPlaySeeder extends Seeder
             'reading_format' => 'Manga',
         ]);
 
+        foreach ([$mediaVideo1, $mediaVideo2, $mediaVideo3, $mediaReading1, $mediaReading2, $mediaReading3] as $seededMedia) {
+            $seededMedia->publication_status = 'published';
+            $seededMedia->save();
+        }
+
         $user1->media()->attach([
             $mediaVideo1->id => ['status' => 'Watching', 'notes' => 'Anime favorit tahun ini'],
             $mediaVideo2->id => ['status' => 'Completed', 'notes' => 'Soundtrack keren'],

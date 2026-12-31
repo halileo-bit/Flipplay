@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -11,6 +12,10 @@ class Media extends Model
     use HasFactory;
 
     protected $table = 'media';
+
+    protected $attributes = [
+        'publication_status' => 'draft',
+    ];
 
     protected $fillable = [
         'title',
@@ -46,6 +51,11 @@ class Media extends Model
         }
 
         return url('storage/' . ltrim($this->thumbnail_path, '/'));
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('publication_status', 'published');
     }
 
     public function users(): BelongsToMany

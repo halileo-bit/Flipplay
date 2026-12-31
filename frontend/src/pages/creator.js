@@ -310,6 +310,7 @@ export function renderCreatorPage(container) {
 
   const state = {
     media: [],
+    statusFilter: '',
   };
 
   let createPreviewUrl = null;
@@ -324,7 +325,7 @@ export function renderCreatorPage(container) {
     createEl(
       'p',
       'muted-text',
-      'Tambahkan konten baru, unggah cover gambar, serta kelola atau hapus media di katalog.'
+      'Tambahkan konten baru, atur status publikasi (Draft / Published), unggah cover gambar, serta kelola media di katalog.'
     )
   );
   const refreshBtn = createEl('button', 'btn btn-secondary btn-sm', 'Muat Ulang Data');
@@ -473,6 +474,12 @@ export function renderCreatorPage(container) {
   const createAlert = createEl('p', 'alert');
   createAlert.hidden = true;
 
+  const initialStatusNotice = createEl(
+    'p',
+    'alert alert-info',
+    'Status awal konten baru otomatis disetel menjadi Draft oleh backend dan baru tampil di katalog publik setelah Anda menekan Publish.'
+  );
+
   const uploadedResultBox = createEl('div', 'uploaded-result-card');
   uploadedResultBox.hidden = true;
 
@@ -489,6 +496,7 @@ export function renderCreatorPage(container) {
     availWrap,
     thumbField.field,
     localPreviewWrap,
+    initialStatusNotice,
     createAlert,
     uploadedResultBox,
     createSubmitBtn
@@ -496,7 +504,27 @@ export function renderCreatorPage(container) {
   createCard.append(createForm);
 
   const listCard = createEl('div', 'card stack');
-  listCard.append(createEl('h2', 'section-subtitle', 'Daftar Konten di Creator Studio'));
+  const listHeader = createEl('div', 'studio-list-header');
+  listHeader.append(createEl('h2', 'section-subtitle', 'Daftar Konten di Creator Studio'));
+
+  const statusFilterWrap = createEl('div', 'studio-filter-wrap');
+  const statusFilterLabel = createEl('label', 'small-text muted-text', 'Filter Status:');
+  statusFilterLabel.htmlFor = 'creator-status-filter';
+  const statusFilterSelect = document.createElement('select');
+  statusFilterSelect.id = 'creator-status-filter';
+  [
+    { value: '', label: 'Semua Status' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'published', label: 'Published' },
+  ].forEach(({ value, label }) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    statusFilterSelect.append(option);
+  });
+  statusFilterWrap.append(statusFilterLabel, statusFilterSelect);
+  listHeader.append(statusFilterWrap);
+  listCard.append(listHeader);
 
   const listAlert = createEl('p', 'alert');
   listAlert.hidden = true;
@@ -584,11 +612,50 @@ export function renderCreatorPage(container) {
     }
   }
 
+  async function handleTogglePublication(media, toggleBtn) {
+    hideAlert(listAlert);
+    const isCurrentlyPublished = media.publication_status === 'published';
+    const nextStatus = isCurrentlyPublished ? 'draft' : 'published';
+    const defaultLabel = isCurrentlyPublished ? 'Set Draft' : 'Publish';
+    const loadingLabel = nextStatus === 'published' ? 'Mempublikasikan...' : 'Mengubah ke Draft...';
+
+    setButtonLoading(toggleBtn, true, loadingLabel, defaultLabel);
+    try {
+      const res = await apiFetch(`/creator/media/${media.id}/publication`, {
+        method: 'PATCH',
+        body: { publication_status: nextStatus },
+      });
+      const updated = res?.data ?? res;
+      if (state.statusFilter && updated.publication_status !== state.statusFilter) {
+        state.media = state.media.filter((item) => item.id !== media.id);
+      } else {
+        state.media = state.media.map((item) => (item.id === media.id ? updated : item));
+      }
+      renderStudioList();
+      const defaultMsg =
+        nextStatus === 'published'
+          ? `Konten "${media.title}" berhasil dipublikasikan ke katalog FlipPlay.`
+          : `Konten "${media.title}" dikembalikan ke status Draft.`;
+      showAlert(listAlert, res?.message || defaultMsg, 'success');
+      announce(res?.message || defaultMsg);
+    } catch (err) {
+      if (err?.status === 401) {
+        return;
+      }
+      setButtonLoading(toggleBtn, false, loadingLabel, defaultLabel);
+      showAlert(listAlert, formatApiError(err), 'error');
+    }
+  }
+
   function renderStudioList() {
     studioList.replaceChildren();
+    listEmpty.textContent = state.statusFilter
+      ? 'Tidak ada konten dengan status publikasi tersebut.'
+      : 'Belum ada media di Creator Studio.';
     listEmpty.hidden = state.media.length > 0;
 
     state.media.forEach((media) => {
+      const isPublished = media.publication_status === 'published';
       const row = createEl('article', 'studio-item');
 
       const thumbWrap = createEl('div', 'studio-item-thumb');
@@ -603,7 +670,15 @@ export function renderCreatorPage(container) {
       }
 
       const info = createEl('div', 'studio-item-info');
-      info.append(createEl('h3', 'studio-item-title', media.title));
+      const titleRow = createEl('div', 'studio-title-row');
+      titleRow.append(createEl('h3', 'studio-item-title', media.title));
+      const statusBadge = createEl(
+        'span',
+        `badge ${isPublished ? 'badge-status-published' : 'badge-status-draft'}`,
+        isPublished ? 'Published' : 'Draft'
+      );
+      titleRow.append(statusBadge);
+      info.append(titleRow);
       info.append(
         createEl(
           'p',
@@ -622,11 +697,29 @@ export function renderCreatorPage(container) {
         info.append(createEl('span', 'muted-text small-text', 'Belum ada cover thumbnail'));
       }
 
+      info.append(
+        createEl(
+          'span',
+          'muted-text small-text',
+          isPublished
+            ? 'Tampil di katalog publik FlipPlay.'
+            : 'Hanya tampil di Creator Studio (belum masuk katalog publik).'
+        )
+      );
+
       const actions = createEl('div', 'studio-item-actions');
 
       const detailBtn = createEl('button', 'btn btn-secondary btn-sm', 'Detail');
       detailBtn.type = 'button';
-      detailBtn.addEventListener('click', () => openMediaDetailDialog(media.id));
+      detailBtn.addEventListener('click', () => openMediaDetailDialog(media.id, { useCreatorEndpoint: true }));
+
+      const publishBtn = createEl(
+        'button',
+        isPublished ? 'btn btn-warning btn-sm' : 'btn btn-success btn-sm',
+        isPublished ? 'Set Draft' : 'Publish'
+      );
+      publishBtn.type = 'button';
+      publishBtn.addEventListener('click', () => handleTogglePublication(media, publishBtn));
 
       const uploadBtn = createEl('button', 'btn btn-secondary btn-sm', 'Upload Cover');
       uploadBtn.type = 'button';
@@ -640,7 +733,7 @@ export function renderCreatorPage(container) {
       deleteBtn.type = 'button';
       deleteBtn.addEventListener('click', () => handleDeleteMedia(media, deleteBtn));
 
-      actions.append(detailBtn, uploadBtn, editBtn, deleteBtn);
+      actions.append(detailBtn, publishBtn, uploadBtn, editBtn, deleteBtn);
       row.append(thumbWrap, info, actions);
       studioList.append(row);
     });
@@ -655,7 +748,11 @@ export function renderCreatorPage(container) {
     refreshBtn.disabled = true;
 
     try {
-      const payload = await apiFetch('/creator/media?per_page=50');
+      const params = new URLSearchParams({ per_page: '50' });
+      if (state.statusFilter) {
+        params.set('publication_status', state.statusFilter);
+      }
+      const payload = await apiFetch(`/creator/media?${params.toString()}`);
       state.media = Array.isArray(payload) ? payload : (payload?.data ?? []);
       renderStudioList();
     } catch (err) {
@@ -780,7 +877,9 @@ export function renderCreatorPage(container) {
       });
 
       const created = result?.data ?? result;
-      state.media = [created, ...state.media];
+      if (!state.statusFilter || created.publication_status === state.statusFilter) {
+        state.media = [created, ...state.media];
+      }
       renderStudioList();
 
       createForm.reset();
@@ -793,9 +892,13 @@ export function renderCreatorPage(container) {
       localPreviewImg.src = '';
       localPreviewWrap.hidden = true;
 
-      showAlert(createAlert, `Konten "${created.title}" berhasil ditambahkan ke FlipPlay.`, 'success');
+      showAlert(
+        createAlert,
+        `Konten "${created.title}" berhasil ditambahkan sebagai Draft di Creator Studio. Klik "Publish" untuk menampilkannya di katalog publik.`,
+        'success'
+      );
       showUploadedResult(created);
-      announce(`Konten ${created.title} berhasil ditambahkan.`);
+      announce(`Konten ${created.title} berhasil ditambahkan sebagai Draft.`);
     } catch (err) {
       if (err?.status === 401) {
         return;
@@ -817,6 +920,10 @@ export function renderCreatorPage(container) {
 
   refreshBtn.addEventListener('click', loadStudioMedia);
   listRetryBtn.addEventListener('click', loadStudioMedia);
+  statusFilterSelect.addEventListener('change', () => {
+    state.statusFilter = statusFilterSelect.value;
+    loadStudioMedia();
+  });
 
   section.append(headerCard, createCard, listCard);
   container.append(section);

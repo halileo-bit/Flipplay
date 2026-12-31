@@ -22,6 +22,9 @@ class FlipPlayApiTest extends TestCase
 
     private function loginAs(string $email, string $password = 'password123'): string
     {
+        auth('api')->unsetToken();
+        $this->app['auth']->forgetGuards();
+
         $response = $this->postJson('/api/auth/login', [
             'email' => $email,
             'password' => $password,
@@ -34,6 +37,9 @@ class FlipPlayApiTest extends TestCase
 
     private function authHeader(string $token): array
     {
+        auth('api')->unsetToken();
+        $this->app['auth']->forgetGuards();
+
         return ['Authorization' => "Bearer {$token}"];
     }
 
@@ -158,6 +164,7 @@ class FlipPlayApiTest extends TestCase
         $this->getJson("/api/creator/media/{$media->id}", $this->authHeader($userToken))->assertStatus(403);
         $this->postJson('/api/creator/media', [], $this->authHeader($userToken))->assertStatus(403);
         $this->putJson("/api/creator/media/{$media->id}", ['rating' => 9.9], $this->authHeader($userToken))->assertStatus(403);
+        $this->patchJson("/api/creator/media/{$media->id}/publication", ['publication_status' => 'published'], $this->authHeader($userToken))->assertStatus(403);
         $this->deleteJson("/api/creator/media/{$media->id}", [], $this->authHeader($userToken))->assertStatus(403);
         $this->postJson("/api/creator/media/{$media->id}/thumbnail", [], $this->authHeader($userToken))->assertStatus(403);
         $this->postJson('/api/media', [], $this->authHeader($userToken))->assertStatus(403);
@@ -185,7 +192,8 @@ class FlipPlayApiTest extends TestCase
         ], array_merge($headers, ['Accept' => 'application/json']));
 
         $createResponse->assertStatus(201)
-            ->assertJsonFragment(['title' => 'Demon Slayer: Kimetsu no Yaiba']);
+            ->assertJsonFragment(['title' => 'Demon Slayer: Kimetsu no Yaiba'])
+            ->assertJsonPath('data.publication_status', 'draft');
 
         $mediaId = $createResponse->json('data.id');
         $thumbnailPath = $createResponse->json('data.thumbnail_path');
@@ -341,5 +349,140 @@ class FlipPlayApiTest extends TestCase
 
         $response->assertStatus(200)
             ->assertHeader('Access-Control-Allow-Origin', '*');
+    }
+
+    public function test_creator_studio_publication_workflow_and_catalog_visibility(): void
+    {
+        $creatorToken = $this->loginAs('creator@flipplay.test');
+        $user = User::where('role', 'user')->firstOrFail();
+        $initialCollectionCount = $user->media()->count();
+        $userToken = $this->loginAs($user->email);
+
+        $createResponse = $this->postJson('/api/creator/media', [
+            'title' => 'Frieren Draft Exclusive',
+            'type' => 'Video Streaming',
+            'genre' => 'Fantasy',
+            'release_year' => 2026,
+            'rating' => 9.1,
+            'is_available' => true,
+            'publication_status' => 'published',
+        ], $this->authHeader($creatorToken));
+
+        $createResponse->assertStatus(201)
+            ->assertJsonPath('data.publication_status', 'draft');
+
+        $mediaId = $createResponse->json('data.id');
+        $this->assertDatabaseHas('media', [
+            'id' => $mediaId,
+            'publication_status' => 'draft',
+        ]);
+
+        $this->putJson("/api/creator/media/{$mediaId}", [
+            'genre' => 'Adventure / Fantasy',
+            'publication_status' => 'published',
+        ], $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonPath('data.genre', 'Adventure / Fantasy')
+            ->assertJsonPath('data.publication_status', 'draft');
+
+        $this->getJson('/api/creator/media?publication_status=draft', $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonFragment(['id' => $mediaId]);
+
+        $this->getJson("/api/creator/media/{$mediaId}", $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonPath('data.publication_status', 'draft');
+
+        $this->getJson('/api/media?search=Frieren%20Draft%20Exclusive')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson('/api/media?publication_status=draft&search=Frieren%20Draft%20Exclusive')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson("/api/media/{$mediaId}")
+            ->assertStatus(404);
+
+        $this->postJson("/api/users/{$user->id}/collection", [
+            'media_id' => $mediaId,
+            'status' => 'Saved',
+        ], $this->authHeader($userToken))
+            ->assertStatus(404)
+            ->assertJsonFragment(['error' => 'MEDIA_NOT_PUBLISHED']);
+
+        auth('api')->unsetToken();
+        $this->app['auth']->forgetGuards();
+
+        $this->patchJson("/api/creator/media/{$mediaId}/publication", [
+            'publication_status' => 'published',
+        ])->assertStatus(401);
+
+        $this->patchJson("/api/creator/media/{$mediaId}/publication", [
+            'publication_status' => 'published',
+        ], $this->authHeader($userToken))->assertStatus(403);
+
+        $this->patchJson("/api/creator/media/{$mediaId}/publication", [
+            'publication_status' => 'archived',
+        ], $this->authHeader($creatorToken))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['publication_status']);
+
+        $this->patchJson("/api/creator/media/{$mediaId}/publication", [
+            'publication_status' => 'published',
+        ], $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonPath('data.publication_status', 'published');
+
+        $this->assertDatabaseHas('media', [
+            'id' => $mediaId,
+            'publication_status' => 'published',
+        ]);
+
+        $this->getJson('/api/media?search=Frieren%20Draft%20Exclusive')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.publication_status', 'published');
+
+        $this->getJson("/api/media/{$mediaId}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.publication_status', 'published');
+
+        $this->postJson("/api/users/{$user->id}/collection", [
+            'media_id' => $mediaId,
+            'status' => 'Watching',
+        ], $this->authHeader($userToken))
+            ->assertStatus(201);
+
+        $collectionAfterPublish = $this->getJson("/api/users/{$user->id}/collection", $this->authHeader($userToken))
+            ->assertStatus(200)
+            ->assertJsonCount($initialCollectionCount + 1, 'data');
+
+        $idsAfterPublish = collect($collectionAfterPublish->json('data'))->pluck('id')->all();
+        $this->assertContains($mediaId, $idsAfterPublish);
+
+        $this->patchJson("/api/creator/media/{$mediaId}/publication", [
+            'publication_status' => 'draft',
+        ], $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonPath('data.publication_status', 'draft');
+
+        $this->getJson('/api/media?search=Frieren%20Draft%20Exclusive')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson("/api/media/{$mediaId}")
+            ->assertStatus(404);
+
+        $collectionAfterDraft = $this->getJson("/api/users/{$user->id}/collection", $this->authHeader($userToken))
+            ->assertStatus(200)
+            ->assertJsonCount($initialCollectionCount, 'data');
+
+        $idsAfterDraft = collect($collectionAfterDraft->json('data'))->pluck('id')->all();
+        $this->assertNotContains($mediaId, $idsAfterDraft);
+
+        $this->getJson('/api/creator/media?publication_status=draft', $this->authHeader($creatorToken))
+            ->assertStatus(200)
+            ->assertJsonFragment(['id' => $mediaId]);
     }
 }

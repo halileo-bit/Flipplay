@@ -17,6 +17,7 @@ class MediaResource extends JsonResource
             'release_year' => $this->release_year,
             'rating' => (float) $this->rating,
             'is_available' => (bool) $this->is_available,
+            'publication_status' => $this->publication_status ?? 'draft',
             'thumbnail_path' => $this->thumbnail_path,
             'thumbnail_url' => $this->thumbnail_url,
             'video_details' => $this->when(

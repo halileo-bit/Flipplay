@@ -11,7 +11,7 @@ function buildMetaRow(label, value) {
   return [dt, dd];
 }
 
-export async function openMediaDetailDialog(mediaId) {
+export async function openMediaDetailDialog(mediaId, { useCreatorEndpoint = false } = {}) {
   titleEl.textContent = 'Memuat Detail Media...';
   const loadingBox = createEl('div', 'state-box');
   const spinner = createEl('span', 'spinner');
@@ -23,7 +23,8 @@ export async function openMediaDetailDialog(mediaId) {
   dialog.showModal();
 
   try {
-    const response = await apiFetch(`/media/${mediaId}`, { skipAuthRedirect: true });
+    const endpoint = useCreatorEndpoint ? `/creator/media/${mediaId}` : `/media/${mediaId}`;
+    const response = await apiFetch(endpoint, { skipAuthRedirect: !useCreatorEndpoint });
     const media = response?.data ?? response;
 
     titleEl.textContent = media.title || 'Detail Media';
@@ -57,6 +58,12 @@ export async function openMediaDetailDialog(mediaId) {
     dl.append(...buildMetaRow('Tahun Rilis', String(media.release_year ?? '-')));
     dl.append(...buildMetaRow('Rating', `${Number(media.rating ?? 0).toFixed(1)} / 10`));
     dl.append(...buildMetaRow('Status', media.is_available ? 'Tersedia' : 'Tidak Tersedia'));
+    dl.append(
+      ...buildMetaRow(
+        'Status Publikasi',
+        media.publication_status === 'published' ? 'Published' : 'Draft'
+      )
+    );
 
     if (media.video_details) {
       dl.append(...buildMetaRow('Kategori', media.video_details.category || '-'));

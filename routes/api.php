@@ -34,6 +34,11 @@ Route::middleware('auth:api')->group(function () {
 
             Route::post('media/{media}/thumbnail', [MediaController::class, 'uploadThumbnail'])
                 ->name('creator.media.thumbnail');
+
+            Route::patch('media/{media}/publication', [MediaController::class, 'updatePublication'])
+                ->name('creator.media.publication');
+            Route::put('media/{media}/publication', [MediaController::class, 'updatePublication'])
+                ->name('creator.media.publication.put');
         });
 
     Route::middleware('role:creator')->group(function () {
