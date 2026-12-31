@@ -2,11 +2,11 @@
 
 ## 📌 Deskripsi Proyek
 
-**FlipPlay** adalah aplikasi web full-stack portal manajemen katalog hiburan untuk konten **Video Streaming** (anime, film, serial) dan **Digital Reading** (manga dan bacaan digital), yang memungkinkan pengunjung menelusuri katalog hiburan, pengguna mengelola daftar tontonan/bacaan pribadinya, dan kreator mengelola konten beserta cover thumbnail melalui dashboard khusus.
+**FlipPlay** adalah aplikasi web full-stack portal manajemen katalog hiburan untuk konten **Video Streaming** (anime, film, serial) dan **Digital Reading** (manga dan bacaan digital), yang memungkinkan pengunjung menelusuri katalog hiburan yang sudah dipublikasikan, pengguna mengelola daftar tontonan/bacaan pribadinya, dan kreator mengelola konten, status publikasi (`Draft` / `Published`), serta cover thumbnail melalui dashboard **Creator Studio**.
 
 Aplikasi ini dibangun menggunakan arsitektur terpisah (*decoupled*):
-- **Backend REST API (Laravel 12)**: Menyediakan endpoint autentikasi **JWT (`Bearer Token`)**, pembatasan hak akses berbasis peran (**RBAC** untuk `user` dan `creator`), validasi terstruktur melalui Form Request & API Resource, penyimpanan relasional MySQL (*users*, *media*, *media_user*), unggah file cover/thumbnail ke storage publik, serta dukungan **CORS**.
-- **Frontend SPA (Vite + Vanilla ES Modules)**: Antarmuka web satu halaman (*Single Page Application*) yang responsif untuk menjelajahi katalog, melihat detail media beserta daftar penyimpannya, mengelola koleksi tontonan/bacaan pribadi lengkap dengan status dan catatan, serta mengelola konten katalog melalui **Creator Studio**.
+- **Backend REST API (Laravel 12)**: Menyediakan endpoint autentikasi **JWT (`Bearer Token`)**, pembatasan hak akses berbasis peran (**RBAC** untuk `user` dan `creator`), manajemen publikasi konten (`draft` dan `published`) yang ditetapkan oleh backend, validasi terstruktur melalui Form Request & API Resource, penyimpanan relasional MySQL (*users*, *media*, *media_user*), unggah file cover/thumbnail ke storage publik, serta dukungan **CORS**.
+- **Frontend SPA (Vite + Vanilla ES Modules)**: Antarmuka web satu halaman (*Single Page Application*) yang responsif untuk menjelajahi katalog, melihat detail media beserta daftar penyimpannya, mengelola koleksi tontonan/bacaan pribadi lengkap dengan status dan catatan, serta mengelola konten dan status publikasinya melalui **Creator Studio**.
 
 ---
 
@@ -120,7 +120,7 @@ Database seeder menyediakan 4 akun demo berikut (password untuk semua akun: **`p
 
 | Nama | Email | Password | Role | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
-| **Creator Studio** | `creator@flipplay.test` | `password123` | `creator` | Memiliki akses penuh ke halaman **Creator Studio** (CRUD & upload cover) serta Koleksi Saya. |
+| **Creator Studio** | `creator@flipplay.test` | `password123` | `creator` | Memiliki akses penuh ke halaman **Creator Studio** (CRUD, manajemen publikasi `Draft`/`Published` & upload cover) serta Koleksi Saya. |
 | **Fikri Maulana** | `fikri@flipplay.test` | `password123` | `user` | Pengguna biasa; dapat menjelajahi katalog dan mengelola koleksi pribadi (tidak dapat mengakses Creator Studio). |
 | **Alya Putri** | `alya@flipplay.test` | `password123` | `user` | Pengguna biasa dengan koleksi media awal. |
 | **Rizky Pratama** | `rizky@flipplay.test` | `password123` | `user` | Pengguna biasa tanpa koleksi awal (cocok untuk uji tambah koleksi dari nol). |
@@ -208,7 +208,7 @@ php artisan test
 1. Buka aplikasi **Postman/Bruno**.
 2. Klik **Import** dan pilih file [`FlipPlay_API.postman_collection.json`](FlipPlay_API.postman_collection.json).
 3. Variabel `{{baseUrl}}` default mengarah ke `http://127.0.0.1:8000/api`.
-4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, dan Creator Studio.
+4. Jalankan request pada folder **1. Autentikasi JWT** untuk mengisi otomatis variabel `{{userToken}}` dan `{{creatorToken}}`, lalu uji endpoint Public, Protected Collection, dan **4. Creator Studio** (termasuk skenario manajemen publikasi `4.12`–`4.16`: penolakan detail draft `404`, publish/unpublish via `PATCH`, penolakan role `user` `403`, serta validasi `422`).
 
 ### 3. Build Frontend Production Check
 ```bash
